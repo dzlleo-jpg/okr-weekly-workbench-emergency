@@ -1,0 +1,207 @@
+/* One document for writing and presenting. Keep the width of the text fixed in both modes. */
+:root {
+  --blue:#224fcc; --ink:#172338; --mute:#53637b; --line:#e1e6ed;
+  --mist:#f5f7fa; --tint:#e6edff; --rail:284px; --bar:72px; --unit:16px;
+  --warn:#9b3026;
+}
+body {
+  margin:0; color:var(--ink); background:white;
+  font:400 var(--unit)/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+}
+#root, #root * {box-sizing:border-box}
+#root [hidden] {display:none!important}
+#root :is(button,textarea,input,select) {font:inherit;color:inherit;min-width:0;background:transparent;border:0;padding:0}
+#root :is(button,select,summary) {cursor:pointer}
+#root button {
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  min-height:32px; white-space:nowrap; border-radius:8px;
+}
+#root button:hover:not(:disabled) {background:var(--tint);color:var(--blue)}
+#root button:disabled {opacity:.32;cursor:default}
+#root :focus-visible {outline:2px solid var(--blue);outline-offset:2px}
+#root :is(small,header,aside,footer,.label,.flag,.settings,.project-actions,.task-retry) {font-size:13px;color:var(--mute)}
+#root :is(h1,h2,textarea,input,select,button,summary) {scroll-margin-top:calc(var(--bar) + 16px);scroll-margin-bottom:48px}
+#root :is(h1,h2,small,p,.label) {overflow-wrap:anywhere}
+#root svg {width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+#root header {
+  position:sticky;top:0;z-index:3;display:flex;align-items:center;height:var(--bar);
+  gap:16px;padding:0 28px;background:#fff;border-bottom:1px solid var(--line)
+}
+#root .brand {font-weight:800;font-size:var(--unit);color:var(--ink);display:flex;align-items:center;gap:12px;white-space:nowrap}
+#root .brand svg {width:28px;height:28px}
+#root .date {display:flex;align-items:center;gap:4px;border-left:1px solid var(--line);padding-left:16px;font-variant-numeric:tabular-nums}
+#root .date select {min-height:32px;max-width:174px;font-size:14px;color:var(--ink)}
+#root .date button {width:32px}
+#root #mode {background:var(--blue);color:white;padding:10px 16px;font-weight:800}
+#root #mode:hover:not(:disabled) {background:#163ca9;color:white}
+#root .sync {display:flex;align-items:center;justify-content:end;gap:8px;margin-left:auto;min-width:0}
+#root #save {min-width:0;text-align:right;overflow-wrap:anywhere;line-height:1.4}
+#root #retry,#root #refresh {flex:none}
+#root #save.failed {color:var(--warn)}
+#root #retry, #root .task-retry {color:var(--warn);padding:4px 8px;background:#fff2ef;font-weight:800}
+#root #refresh {padding:4px 8px}
+#root #refresh.available {background:var(--tint);color:var(--blue);font-weight:800}
+#root #environment {display:block;background:#fff3d4;padding:6px 12px;text-align:center;color:#674a00;font-size:13px;overflow-wrap:anywhere}
+#root aside {
+  background:var(--mist);position:fixed;top:var(--bar);bottom:0;left:0;width:var(--rail);
+  border-right:1px solid var(--line);overflow:auto;padding:28px 16px;
+  display:flex;flex-direction:column;gap:20px;overscroll-behavior:contain
+}
+#root .fields {display:grid;gap:12px;margin:0 4px}
+#root :is(.select,.search) {display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:0 12px;height:40px}
+#root :is(.search input,.select select) {width:100%;height:100%}
+#root input::placeholder {color:var(--mute)}
+#root :is(.search,.select):focus-within {border-color:var(--blue)}
+#root :is(.search input,.select select):focus-visible {outline:none}
+#root .filters {display:flex;gap:4px}
+#root .filters button {flex:1;padding:8px 4px}
+#root .filters [aria-pressed=true] {background:var(--ink);color:#fff}
+#root :is(.caption,.meta,footer,.row) {display:flex;align-items:center;justify-content:space-between;gap:12px}
+#root .caption {margin:4px 8px 12px;font-weight:800}
+#root #nav {display:grid;gap:4px}
+#root #nav button {
+  display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:baseline;
+  text-align:left;white-space:normal;padding:12px 8px;color:var(--ink);overflow-wrap:anywhere
+}
+#root #nav button[aria-current=true] {background:var(--tint);color:var(--blue);font-weight:800}
+#root :is(.num,#count,.meta,footer) {font-variant-numeric:tabular-nums}
+#root .num {color:#65748a;letter-spacing:.04em}
+#root #nav small {font-weight:400}
+#root #nav [aria-current=true] :is(.num,small) {color:var(--blue)}
+#root .links {margin:auto 8px 0;padding:20px 0 8px;border-top:1px solid var(--line);display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+#root a {color:var(--blue);text-decoration:none}
+#root a:hover {text-decoration:underline}
+#root main {margin-left:var(--rail);padding:40px clamp(36px,6vw,112px) 80px}
+#root article {max-width:960px;margin:auto}
+#root .meta {min-height:36px}
+#root .eyebrow {display:flex;gap:12px;align-items:center;min-width:0}
+#root .kicker {color:var(--blue);font-weight:800;letter-spacing:.06em;white-space:nowrap}
+#root .line {width:24px;height:1px;background:var(--blue);flex:none}
+#root .buttons {display:flex;gap:8px}
+#root .buttons button,#root #mobile {height:36px;width:36px;border:1px solid var(--line);color:var(--ink)}
+#root h1 {font-size:clamp(44px,4vw,56px);letter-spacing:-.025em;line-height:1.22;font-weight:800;margin:16px 0 12px}
+#root .summary {display:flex;align-items:center;gap:12px;margin-bottom:28px;flex-wrap:wrap}
+#root .progress {width:96px;height:4px;background:var(--line)}
+#root .progress i {display:block;height:100%;background:var(--blue)}
+#root #tasks {border-top:1px solid var(--ink)}
+#root section {border-bottom:1px solid var(--line);position:relative;padding:24px 0 24px 44px}
+#root .idx {position:absolute;top:29px;left:0;font-weight:800;letter-spacing:.04em;color:var(--blue)}
+#root .row {justify-content:flex-start;align-items:flex-start;gap:12px;margin:0 0 8px}
+#root h2 {font-size:inherit;margin:4px 0;line-height:1.5;font-weight:800;flex:1;min-width:0}
+#root .task-meta {display:flex;align-items:center;gap:12px;max-width:54%;flex:none}
+#root .owner {min-width:0;text-align:right}
+#root .flag {color:var(--blue);padding:2px 8px;gap:4px;white-space:nowrap;flex:none;min-width:96px}
+#root .advance {color:var(--blue);font-size:13px;margin:12px 0 0 16px;padding:4px 8px;background:var(--tint)}
+#root .flag[aria-pressed=true] {background:var(--tint);color:var(--blue)}
+#root .flag[aria-pressed=false] {color:var(--mute);opacity:0}
+#root section:is(:focus-within,:hover) .flag,#root .flag:focus-visible {opacity:1}
+#root .flag svg {width:16px;height:16px}
+#root .one {display:flex;gap:12px;align-items:flex-start;position:relative;padding-right:32px}
+#root .one+.one {margin-top:6px}
+#root .one:before {content:"";height:5px;width:5px;border-radius:8px;background:#9eacc0;flex:none;margin:11px 0}
+#root .one:focus-within:before {background:var(--blue)}
+#root .one .remove-line {position:absolute;top:-4px;right:0;width:28px;opacity:0;color:var(--mute)}
+#root .one:is(:hover,:focus-within) .remove-line {opacity:1}
+#root .one .remove-line:hover {background:#fff2ef;color:var(--warn)}
+#root textarea {
+  display:block;line-height:1.55;resize:none;overflow:hidden;width:100%;
+  padding:4px;margin:-4px;outline:none;min-height:32px;color:#293951;
+  outline-offset:0;overflow-wrap:anywhere;white-space:pre-wrap
+}
+#root :is(h1,h2) textarea {width:calc(100% + 8px);color:inherit;letter-spacing:inherit;line-height:inherit}
+#root textarea:focus-visible {outline:none}
+#root textarea:not([readonly]):hover {background:var(--mist)}
+#root textarea:not([readonly]):focus {background:#f1f5ff;box-shadow:inset 0 -1px var(--blue)}
+#root textarea::placeholder {color:#60728c}
+#root .settings-toggle {width:32px;flex:none}
+#root .settings-toggle[aria-expanded=true] {background:var(--tint);color:var(--blue)}
+#root .settings {margin-top:16px;border-radius:8px;background:var(--mist);padding:16px}
+#root .settings .form {display:grid;grid-template-columns:1fr 1fr;gap:16px}
+#root .settings label {display:block;min-width:0}
+#root .settings .wide {grid-column:1/-1}
+#root .settings :is(input,textarea) {
+  display:block;width:100%;margin:4px 0 0;padding:8px 12px;
+  border-radius:8px;background:white;color:var(--ink);font-size:16px;
+}
+#root .settings input {height:40px}
+#root .settings :is(textarea,input):focus {outline:2px solid var(--blue);outline-offset:0}
+#root .controls {display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#root .settings .controls {margin-top:12px}
+#root .controls button, #root .project-actions button {padding:4px 8px;color:var(--blue)}
+#root button.danger {color:var(--warn)}
+#root .project-actions {display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:12px}
+#root .project-actions summary {text-align:right;padding:8px}
+#root footer {padding:24px 0;line-height:1.6}
+#root footer button {padding:4px 8px}
+#root .paused-note {margin:4px 0 12px;display:block}
+#root.show textarea:read-only {cursor:text}
+#root.show :is(.settings-toggle,.remove-line,.flag[aria-pressed=false]) {visibility:hidden}
+#root.show .flag[disabled] {opacity:1}
+#root.show .flag[aria-pressed=true] {color:var(--blue)}
+#root #mobile,#root #veil {display:none}
+#root #nothing {padding:48px 0}
+#root #nothing button {color:var(--blue);padding:8px}
+#root dialog {width:min(560px,92vw);max-height:80dvh;border:none;border-radius:8px;color:var(--ink);padding:0}
+#root dialog::backdrop {background:#17233866}
+#root dialog .row {position:sticky;top:0;background:white;padding:20px 24px;border-bottom:1px solid var(--line);align-items:center}
+#root dialog .history {padding:0 24px 16px;overflow-wrap:anywhere}
+#root dialog p {white-space:pre-wrap;margin:4px 0 16px}
+#root dialog button {width:32px}
+@media(hover:none) {
+  #root .flag[aria-pressed=false] {opacity:1}
+  #root .one .remove-line {opacity:1}
+}
+@media(max-width:1080px) {
+  :root {--rail:244px}
+  #root header {padding:0 20px;gap:12px}
+  #root aside {padding:20px 8px}
+  #root main {padding:32px 28px 80px}
+  #root :is(.row,.task-meta) {gap:8px}
+  #root .date {padding-left:8px}
+  #root .brand svg {display:none}
+}
+@media(max-width:900px) {
+  :root {--bar:100px;--rail:min(312px,92vw)}
+  #root header {display:grid;grid-template-columns:36px minmax(0,1fr) auto;grid-template-rows:48px 44px;gap:0 8px;padding:4px 12px}
+  #root #mobile {display:inline-flex}
+  #root .sync {grid-row:2;grid-column:1/4;justify-content:space-between;gap:4px;width:100%;font-size:12px}
+  #root .sync #save {text-align:left}
+  #root .date {border:0;padding:0;gap:0;grid-row:1;grid-column:2;justify-content:center}
+  #root .date select {min-width:0;width:auto;max-width:calc(100% - 56px);font-size:13px}
+  #root .date button {width:28px;flex:none}
+  #root .brand {display:none}
+  #root #mode {grid-column:3;grid-row:1;padding:8px 12px}
+  #root aside {display:none;z-index:4;padding:24px 16px}
+  #root.open aside {display:flex}
+  #root.open #veil {display:block;position:fixed;inset:var(--bar) 0 0;background:#17233855;z-index:3;width:100%;border-radius:0}
+  #root main {margin:0;padding:24px 20px 80px}
+  #root :is(.row,.task-meta) {flex-wrap:wrap}
+  #root section .row {margin-bottom:12px}
+  #root section h2 {flex:auto;width:100%;margin-bottom:0}
+  #root .task-meta {max-width:100%;width:100%;gap:8px}
+  #root .owner {margin:0;text-align:left;flex:1}
+  #root section {padding-left:32px}
+  #root footer {flex-wrap:wrap}
+  #root #tips {width:100%;order:3}
+  #root .flag[aria-pressed=false] {opacity:1}
+}
+@media(max-width:520px) {
+  #root #mode svg {display:none}
+  #root .eyebrow {gap:8px}
+  #root .line {width:12px}
+  #root h1 {font-size:40px}
+  #root .summary {gap:8px}
+  #root .progress {width:60px}
+  #root .settings .form {grid-template-columns:1fr}
+  #root :is(.settings input, .settings textarea, aside input, aside select) {font-size:16px}
+  #root .settings {margin-left:-32px}
+}
+@media(max-width:360px) {
+  #root header {padding:4px 8px;gap:0 4px}
+  #root .task-meta {gap:4px}
+  #root #mode {padding:8px}
+  #root .flag {min-width:80px;padding:2px 0}
+  #root .date select {font-size:12px}
+  #root #refresh svg {display:none}
+  #root #refresh,#root #retry {padding:4px}
+}

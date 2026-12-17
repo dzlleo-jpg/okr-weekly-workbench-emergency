@@ -1,60 +1,199 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow">
-<title>产品建议 · OKR 周报工作台</title>
-<style>
-:root{--bg:#f7f6f1;--fg:#202124;--muted:#686d73;--line:#d9d4c8;--panel:#fffefa;--blue:#235e9d;--green:#147755;--red:#a44036;--radius:8px;--font:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
-*{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#fffdf8 0,var(--bg) 260px);color:var(--fg);font-family:var(--font);letter-spacing:0}.topnav{padding:10px 20px;font-size:12px;color:var(--muted);background:rgba(236,231,220,.5);border-bottom:1px solid var(--line)}.topnav a{color:var(--muted);text-decoration:none}.topnav a:first-child{color:var(--blue);font-weight:700}.topnav span{margin:0 8px;color:#b8b0a2}main{width:min(920px,calc(100% - 40px));margin:0 auto;padding:34px 0 50px}h1{margin:0 0 10px;font-size:clamp(30px,4vw,46px);line-height:1.1}.lead{margin:0 0 24px;color:var(--muted);line-height:1.7}.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 18px 48px rgba(34,33,28,.08);padding:22px}form{display:grid;gap:14px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}label{display:grid;gap:7px;font-size:13px;font-weight:760;color:#4f5359}input,textarea,select{width:100%;border:1px solid var(--line);border-radius:6px;background:#fff;padding:10px 11px;font:inherit;color:var(--fg)}textarea{min-height:110px;resize:vertical;line-height:1.6}button{width:fit-content;border:0;border-radius:6px;background:var(--blue);color:#fff;font:inherit;font-weight:800;padding:10px 16px;cursor:pointer}.status{min-height:24px;font-size:13px;font-weight:760}.status.ok{color:var(--green)}.status.err{color:var(--red)}.list{display:grid;gap:10px;margin-top:20px}.item{border-top:1px solid var(--line);padding-top:12px}.item b{display:block}.item p{margin:6px 0 0;color:var(--muted);line-height:1.6;white-space:pre-wrap}@media(max-width:760px){main{width:min(100% - 32px,720px);padding-top:24px}.grid{grid-template-columns:1fr}.panel{padding:18px}button{width:100%}}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>产品建议 · 周会工作台</title>
+  <style>
+    :root{--ink:#172338;--blue:#224fcc;--mute:#53637b;--line:#e1e6ed;--mist:#f5f7fa;--tint:#e6edff}
+    *{box-sizing:border-box;min-width:0}
+    [hidden]{display:none!important}
+    body{margin:0;background:#fff;color:var(--ink);font:400 16px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+    a{color:var(--blue);text-decoration:none}
+    a:hover{text-decoration:underline}
+    header,nav,.brand,.actions{display:flex;align-items:center;gap:12px}
+    header{min-height:72px;padding:12px 32px;justify-content:space-between;border-bottom:1px solid var(--line);flex-wrap:wrap}
+    .brand{font-weight:800;color:var(--ink)}
+    .brand svg{width:28px;height:28px;fill:var(--blue)}
+    nav{gap:24px;font-size:14px}
+    nav a[aria-current]{color:var(--ink);font-weight:800}
+    main{width:min(1144px,100%);margin:auto;padding:48px 32px 72px}
+    h1,h2,h3,p{margin:0}
+    h1{font-size:clamp(40px,4vw,56px);line-height:1.22;letter-spacing:-.025em;font-weight:800}
+    h2,h3{font-size:16px;font-weight:800}
+    h2{padding-bottom:12px;border-bottom:1px solid var(--ink)}
+    #scope{background:var(--tint);color:var(--blue);padding:8px 16px;border-radius:8px;margin-bottom:24px;font-size:14px}
+    .lead{color:var(--mute);margin:12px 0 32px}
+    .layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:clamp(40px,6vw,80px);align-items:start}
+    fieldset, .grid{display:grid;gap:20px;padding:0;margin:0;border:none}
+    .grid{grid-template-columns:1fr 1fr}
+    label,.status,small{font-size:13px}
+    label{display:block;font-weight:800}
+    small{color:var(--mute);font-weight:400}
+    input,select,textarea,button{font:inherit;color:inherit;border:1px solid var(--line);border-radius:8px;background:#fff;padding:10px 12px}
+    input,select,textarea{display:block;font:inherit;font-size:16px;font-weight:400;width:100%;margin-top:8px}
+    textarea{resize:vertical;min-height:84px}
+    ::placeholder{color:#62728a}
+    :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+    button,select{cursor:pointer}
+    button{font:inherit;font-size:14px;font-weight:800;color:#fff;background:var(--blue);padding:12px 24px;border:none;flex:none}
+    button:hover{background:#163ca9}
+    fieldset:disabled button{opacity:.6;cursor:default}
+    .actions{margin-top:4px;flex-wrap:wrap}
+    .status{color:var(--blue)}
+    .error{color:#982d23}
+    article{padding:20px 0;border-bottom:1px solid var(--line)}
+    article small{display:block;margin-top:4px}
+    article p{white-space:pre-wrap;margin-top:8px;color:#293951}
+    #list>p{color:var(--mute);margin-top:20px;font-size:14px}
+    @media(max-width:840px){.layout{grid-template-columns:1fr}}
+    @media(max-width:680px){
+      header{padding:12px 20px;gap:8px}
+      .brand{gap:8px}
+      nav{gap:16px;font-size:13px}
+      main{padding:32px 20px 48px}
+      .grid{grid-template-columns:1fr}
+      button{width:100%}
+    }
+  </style>
 </head>
 <body>
-<nav class="topnav">
-  <a href="./tracker.html">← 周报填写</a>
-  <span>·</span>
-  <a href="./progress.html">项目进展视图</a>
-</nav>
+<header>
+  <a class="brand" data-page="tracker.html"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M1 5h8v18H1zm10 0h7v13h-7zm9 0h7v8h-7z"/></svg>周会工作台</a>
+  <nav aria-label="页面导航">
+    <a data-page="tracker.html">填写周报</a>
+    <a data-page="progress.html">全局进展</a>
+    <a aria-current="page">产品建议</a>
+  </nav>
+</header>
 <main>
-  <h1>让反馈进入优化池</h1>
-  <p class="lead">会议备用入口。这里提交的建议会保存到 Firebase，后续再进入产品优化候选池。</p>
-  <section class="panel">
+  <p id="scope" hidden></p>
+  <h1>产品建议</h1>
+  <p class="lead">哪里用起来不顺手？写下具体场景，方便我们复现和改进。</p>
+  <div class="layout">
     <form id="feedback-form">
-      <div class="grid">
-        <label>提交人<input name="reporter" autocomplete="name" placeholder="姓名"></label>
-        <label>影响区域<select name="area"><option>周报填写</option><option>项目进展</option><option>上传下载</option><option>产品建议</option><option>其他</option></select></label>
-      </div>
-      <label>标题<input name="title" required placeholder="一句话说明问题或建议"></label>
-      <label>详细说明<textarea name="detail" required placeholder="发生了什么、影响谁、希望如何改善"></textarea></label>
-      <label>影响<textarea name="impact" placeholder="例如：影响会议填写效率、保存信心、路线图查看"></textarea></label>
-      <button type="submit">提交建议</button>
-      <div id="status" class="status"></div>
+      <fieldset id="fields" disabled>
+        <div class="grid">
+          <label>提交人 <small>选填</small><input name="reporter" autocomplete="name" placeholder="不填则匿名"></label>
+          <label>影响区域<select name="area"><option>周报填写</option><option>项目进展</option><option>上传下载</option><option>产品建议</option><option>其他</option></select></label>
+        </div>
+        <label>标题<input name="title" required placeholder="用一句话概括问题或建议"></label>
+        <label>详细说明<textarea name="detail" rows="5" required placeholder="当时做了什么？发生了什么？希望怎样改进？"></textarea></label>
+        <label>影响 <small>选填</small><textarea name="impact" rows="2" placeholder="哪些人或工作环节受到影响？"></textarea></label>
+        <div class="actions">
+          <button type="submit">提交建议</button>
+          <p id="status" class="status" role="status" aria-live="polite"></p>
+        </div>
+      </fieldset>
     </form>
-    <div id="list" class="list"></div>
-  </section>
+    <section>
+      <h2>最近的建议</h2>
+      <div id="list"></div>
+    </section>
+  </div>
 </main>
 <script>
-var firebaseConfig={apiKey:"AIzaSyCzQ81s_xCVQzhGrKKspjqaxIDlujvbmKc",authDomain:"family-sync-app-b3d51.firebaseapp.com",databaseURL:"https://family-sync-app-b3d51-default-rtdb.firebaseio.com",projectId:"family-sync-app-b3d51",storageBucket:"family-sync-app-b3d51.firebasestorage.app",messagingSenderId:"545912389388",appId:"1:545912389388:web:95de71d8248310b8821329"};
-async function firebaseRequest(path,method,value){var options={method:method||'GET',headers:{accept:'application/json'}};if(value!==undefined){options.headers['content-type']='application/json';options.body=JSON.stringify(value)}var response=await fetch(firebaseConfig.databaseURL+'/'+path+'.json',options);if(!response.ok)throw new Error('Firebase HTTP '+response.status);return response.json()}
-var form=document.getElementById('feedback-form');
-var statusEl=document.getElementById('status');
-var listEl=document.getElementById('list');
-form.addEventListener('submit',function(e){
-  e.preventDefault();
-  var data=Object.fromEntries(new FormData(form).entries());
-  var item={reporter:data.reporter||'匿名',area:data.area||'其他',title:data.title,detail:data.detail,impact:data.impact||'',priority:'normal',status:'candidate',source:'github-pages-emergency',createdAt:new Date().toISOString()};
-  statusEl.className='status';statusEl.textContent='提交中...';
-  firebaseRequest('productFeedback','POST',item).then(function(){statusEl.className='status ok';statusEl.textContent='已提交，会进入产品优化候选池。';form.reset();loadFeedback()}).catch(function(err){statusEl.className='status err';statusEl.textContent='保存失败：'+err.message});
-});
-function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
-function loadFeedback(){
-  firebaseRequest('productFeedback','GET').then(function(records){
-    var items=Object.values(records||{}).sort(function(a,b){return String(b.createdAt||'').localeCompare(String(a.createdAt||''))}).slice(0,8);
-    listEl.innerHTML=items.map(function(x){return '<article class="item"><b>'+esc(x.title)+'</b><p>'+esc([x.area,x.reporter,x.createdAt].filter(Boolean).join(' · '))+'</p><p>'+esc(x.detail)+'</p></article>'}).join('');
-  }).catch(function(){listEl.innerHTML=''});
+'use strict'
+const $ = id => document.getElementById(id)
+const query = new URLSearchParams(location.search)
+const ids = [...query.getAll('verify'), ...query.getAll('id')]
+const invalid = ids.length > 1 || (ids.length === 1 && !/^verify-[a-z0-9-]{1,80}$/.test(ids[0]))
+const preview = [...query.getAll('preview'), ...query.getAll('demo')].includes('1')
+const database = 'https://family-sync-app-b3d51-default-rtdb.firebaseio.com/'
+const base = ids.length ? 'okr-checks/' + ids[0] + '/' : ''
+let requestNumber = 0
+
+document.querySelectorAll('[data-page]').forEach(link => {
+  link.href = './' + link.dataset.page + location.search + location.hash
+})
+if (invalid || preview || ids.length) {
+  $('scope').hidden = false
+  $('scope').textContent = invalid ? '隔离标识无效，未连接团队数据' :
+    preview ? '预览模式 · 不读取或提交建议' : '隔离验收 · ' + ids[0]
 }
-loadFeedback();
+
+async function request(item) {
+  if (invalid || preview) throw new Error('当前模式不能访问反馈')
+  const options = {cache:'no-store',signal:AbortSignal.timeout?.(20000)}
+  if (item) Object.assign(options, {
+    method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(item)
+  })
+  const response = await fetch(database + base + 'productFeedback.json', options)
+  if (!response.ok) throw new Error('HTTP ' + response.status)
+  return response.json()
+}
+
+async function submit(e) {
+  e.preventDefault()
+  if (invalid || preview || $('fields').disabled) return
+  const form = e.currentTarget
+  const data = Object.fromEntries(new FormData(form).entries())
+  const status = $('status')
+  status.className = 'status'
+  if (!data.title.trim() || !data.detail.trim()) {
+    status.classList.add('error')
+    status.textContent = '请填写标题和详细说明。'
+    return
+  }
+  const item = {
+    reporter:data.reporter.trim() || '匿名',area:data.area || '其他',title:data.title.trim(),
+    detail:data.detail.trim(),impact:data.impact.trim(),priority:'normal',status:'candidate',
+    source:'github-pages-emergency',createdAt:new Date().toISOString()
+  }
+  $('fields').disabled = true
+  status.textContent = '正在提交…'
+  try {
+    const result = await request(item)
+    if (!result?.name) throw new Error('未收到提交编号')
+    form.reset()
+    status.textContent = '已提交，感谢你的建议。'
+    loadFeedback()
+  } catch {
+    status.classList.add('error')
+    status.textContent = '未确认提交成功，内容仍在本页。请先核对最近的建议。'
+    loadFeedback()
+  } finally {
+    $('fields').disabled = false
+  }
+}
+
+function entry(record) {
+  const article = document.createElement('article')
+  const title = document.createElement('h3')
+  const meta = document.createElement('small')
+  const detail = document.createElement('p')
+  const date = new Date(record.createdAt)
+  title.textContent = record.title || '未命名建议'
+  meta.textContent = [record.area,record.reporter,Number.isFinite(+date) ? date.toLocaleString('zh-CN',{hour12:false}) : '']
+    .filter(Boolean).join(' · ')
+  detail.textContent = record.detail || ''
+  article.append(title,meta,detail)
+  return article
+}
+
+async function loadFeedback() {
+  const n = ++requestNumber
+  const list = $('list')
+  try {
+    const records = await request()
+    if (n !== requestNumber) return
+    const items = Object.values(records || {}).filter(Boolean)
+      .sort((a,b) => String(b.createdAt || '').localeCompare(String(a.createdAt || ''))).slice(0,8)
+    if (items.length) list.replaceChildren(...items.map(entry))
+    else list.innerHTML = '<p>暂时还没有建议。</p>'
+  } catch {
+    if (n === requestNumber) list.innerHTML = '<p>无法读取最近的建议，请稍后再试。</p>'
+  }
+}
+
+$('feedback-form').addEventListener('submit',submit)
+if (!invalid && !preview) {
+  $('fields').disabled = false
+  loadFeedback()
+} else {
+  $('list').innerHTML = '<p>当前模式未连接建议列表。</p>'
+}
 </script>
 </body>
 </html>

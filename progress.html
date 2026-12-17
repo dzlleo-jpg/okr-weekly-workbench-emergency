@@ -4,92 +4,303 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
-  <title>团队 OKR 实时进展</title>
+  <title>全局进展 · 周会工作台</title>
   <style>
-    :root{--bg:#f6f4ef;--panel:#fff;--ink:#1f2523;--muted:#66706b;--line:#ded9ce;--teal:#0f766e;--blue:#2557a7;--red:#b42318;--amber:#9a650f;--shadow:0 18px 50px rgba(31,37,35,.08)}
-    *{box-sizing:border-box}
-    body{min-width:320px;margin:0;color:var(--ink);background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
-    a{color:inherit;text-decoration:none}
-    main{width:min(1180px,100%);margin:0 auto;padding:24px clamp(14px,3vw,36px) 54px}
-    header{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;padding:14px 0 22px;border-bottom:1px solid var(--line)}
-    h1,h2,h3,p{margin:0} h1{font-size:clamp(30px,4vw,50px);line-height:1.08} h2{font-size:clamp(23px,3vw,36px)} h3{font-size:15px;line-height:1.45}
-    .eyebrow{margin-bottom:6px;color:#115e59;font-size:12px;font-weight:750}
-    nav{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
-    nav a,.refresh{display:inline-flex;min-height:36px;align-items:center;border:1px solid var(--line);border-radius:8px;background:#fff;padding:0 12px;color:var(--muted);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
-    .overview{margin-top:24px;border:1px solid var(--line);border-radius:8px;background:var(--panel);box-shadow:var(--shadow)}
-    .overview-head{display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid var(--line);padding:20px}
-    .metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line)}
-    .metric{display:grid;min-height:88px;align-content:center;background:#fbfaf7;padding:15px 20px}
-    .metric strong{font-size:28px}.metric span{color:var(--muted);font-size:12px}.metric.attention strong{color:var(--red)}
-    .projects{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:18px}
-    .project{min-width:0;border:1px solid var(--line);border-radius:8px;background:#fdfbf7;padding:16px}
-    .project-head,.project-title,.task-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
-    .project-title{min-width:0;justify-content:flex-start}.project-title span{border-radius:6px;background:#eef2ff;padding:4px 7px;color:var(--blue);font-size:11px;font-weight:800}
-    .project-title h3{min-width:0;overflow-wrap:anywhere}.project-head>strong{flex:0 0 auto;color:#115e59;font-size:22px}
-    .track{overflow:hidden;height:7px;margin:14px 0 8px;border-radius:999px;background:#e4dfd5}.track span{display:block;height:100%;border-radius:inherit;background:var(--teal)}
-    .fill{color:var(--muted);font-size:12px}.tasks{display:grid;gap:8px;margin:14px 0 0;padding:0;list-style:none}.tasks li{min-width:0;border-top:1px solid var(--line);padding-top:10px}
-    .task-head strong{min-width:0;overflow-wrap:anywhere;font-size:13px}.task-head span{flex:0 0 auto;border-radius:999px;padding:3px 7px;font-size:11px;font-weight:800}
-    .tasks .filled .task-head span{background:#e8f4ef;color:#115e59}.tasks .missing .task-head span{background:#fff0ed;color:var(--red)}
-    .tasks .paused{opacity:.72}.tasks .paused .task-head span{background:#ece8df;color:var(--muted)}
-    .tasks p,.tasks small{display:block;margin-top:6px;color:var(--muted);font-size:12px;line-height:1.5;overflow-wrap:anywhere}.tasks .missing p{color:var(--amber)}
-    .progress-list{display:grid;gap:4px;margin:7px 0 0;padding-left:20px;color:var(--muted);font-size:12px;line-height:1.5}.progress-list li{border:0;padding:0}
-    .state{padding:28px;color:var(--muted);line-height:1.7}.state.error{color:var(--red)}
-    .note{margin-top:18px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:14px;color:var(--muted);font-size:12px;line-height:1.6}
-    @media(max-width:760px){header,.overview-head{align-items:stretch;flex-direction:column}nav{justify-content:flex-start}.metrics,.projects{grid-template-columns:1fr}}
+    :root{--ink:#172338;--blue:#224fcc;--mute:#53637b;--line:#e1e6ed;--mist:#f5f7fa;--tint:#e6edff}
+    *{box-sizing:border-box;min-width:0}
+    [hidden]{display:none!important}
+    body{margin:0;background:#fff;color:var(--ink);font:400 16px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+    a{color:var(--blue);text-decoration:none}
+    a:hover{text-decoration:underline}
+    header,nav,.brand,.head,.actions,.tools,.tabs,.metric,.row,.labels{display:flex;align-items:center;gap:12px}
+    header{min-height:72px;padding:12px 32px;justify-content:space-between;border-bottom:1px solid var(--line);flex-wrap:wrap}
+    .brand{font-weight:800;color:var(--ink)}
+    .brand svg{width:28px;height:28px;fill:var(--blue)}
+    nav{gap:24px;font-size:14px}
+    nav a[aria-current]{color:var(--ink);font-weight:800}
+    main{width:min(1144px,100%);margin:auto;padding:48px 32px 72px}
+    .head,.tools{justify-content:space-between;flex-wrap:wrap}
+    h1,h2,p,ul{margin:0}
+    h1{font-size:clamp(40px,4vw,56px);line-height:1.22;letter-spacing:-.025em;font-weight:800}
+    h2{font-size:16px;font-weight:800}
+    button,select,summary{font:inherit;color:inherit;cursor:pointer}
+    button,select{font-size:14px;padding:8px 16px;border:1px solid var(--line);border-radius:8px;background:#fff;min-height:40px}
+    select{max-width:100%}
+    button:hover:not(:disabled),summary:hover{background:var(--mist)}
+    button:disabled,select:disabled{cursor:default;opacity:.6}
+    :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+    #scope{background:var(--tint);color:var(--blue);padding:8px 16px;border-radius:8px;margin-bottom:24px;font-size:14px}
+    #refresh{color:#fff;background:var(--blue);font-weight:800;border:0;display:flex;align-items:center;gap:8px}
+    #refresh:hover{background:#163ca9}
+    #refresh svg,.chevron{height:18px;width:18px;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round;fill:none;flex:none}
+    #status,small,.labels,.track,.empty{color:var(--mute);font-size:13px}
+    #status{margin:12px 0 24px}
+    #status.error{color:#982d23}
+    .metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--mist);border-radius:8px;padding:24px 0}
+    .metric{padding:0 24px;flex-direction:column;align-items:flex-start;gap:8px}
+    .metric+.metric{border-left:1px solid var(--line)}
+    .metric strong{font-size:clamp(32px,3.5vw,48px);letter-spacing:-.03em;line-height:1.16}
+    .metric:first-child strong,.number,.mention{color:var(--blue)}
+    .tools{padding:36px 0 16px;border-bottom:1px solid var(--ink)}
+    .tabs{gap:4px}
+    .tools button{border:0}
+    .tabs [aria-pressed=true],.tabs [aria-pressed=true]:hover{color:#fff;background:var(--ink)}
+    #toggle{color:var(--blue)}
+    details{border-bottom:1px solid var(--line)}
+    summary{list-style:none;display:grid;grid-template-columns:32px minmax(0,1fr) minmax(256px,auto) 116px 20px;align-items:center;gap:16px;padding:24px 0}
+    summary::-webkit-details-marker{display:none}
+    details[open] .chevron{transform:rotate(180deg)}
+    .number{font-size:13px;letter-spacing:.04em;font-weight:800}
+    .labels{justify-content:flex-end;flex-wrap:wrap}
+    .mention{display:inline-flex;align-items:center;border-radius:8px;background:var(--tint);padding:2px 8px;font-size:13px}
+    .track{display:flex;flex-direction:column;gap:4px}
+    .bar{height:4px;background:var(--line)}
+    .bar i{display:block;height:100%;background:var(--blue)}
+    .tasks{padding:0 36px 12px 48px;list-style:none}
+    .task{padding:20px 0;border-top:1px solid var(--line)}
+    .row{flex-wrap:wrap;gap:8px}
+    .row strong{font-weight:800;margin-right:auto}
+    .text{white-space:pre-wrap}
+    .lines{list-style:disc;padding-left:20px;margin:8px 0;color:#293951}
+    .lines li+li{margin-top:4px}
+    .lines li::marker{color:#8b9db5}
+    .task p{margin:8px 0;color:var(--mute)}
+    .task small{display:block;margin-top:8px}
+    .empty{padding:36px 0}
+    @media(max-width:860px){
+      summary{grid-template-columns:28px minmax(0,1fr) 20px;gap:8px 12px;padding:20px 0}
+      .chevron{grid-column:3;grid-row:1}
+      .labels,.track{grid-column:2/4;justify-content:flex-start}
+      .track{flex-direction:row;align-items:center;gap:8px}
+      .bar{width:100px}
+      .tasks{padding:0 0 12px 40px}
+      .metric{padding:0 16px}
+    }
+    @media(max-width:680px){
+      header{padding:12px 20px;gap:8px}
+      .brand{gap:8px}
+      nav{gap:16px;font-size:13px}
+      main{padding:32px 20px 48px}
+      .metrics{grid-template-columns:1fr 1fr;padding:20px 0;row-gap:20px}
+      .metric:nth-child(3){border:0}
+      .tools{gap:8px;padding:24px 0 12px}
+      .tools button{font-size:13px;padding:8px}
+      .actions{width:100%;gap:8px}
+      .actions select{flex:1}
+      .tasks{padding-left:0}
+      .row strong{width:100%}
+      .labels{gap:8px}
+    }
   </style>
 </head>
 <body>
-  <main>
-    <header>
-      <div><p class="eyebrow">GitHub Pages 备用入口</p><h1>团队 OKR 实时进展</h1></div>
-      <nav aria-label="页面导航">
-        <a href="./tracker.html">填写周报</a>
-        <a href="./feedback.html">产品建议</a>
-        <a href="https://okr-weekly-workbench.leodong.chatgpt.site/progress">正式入口</a>
-      </nav>
-    </header>
-    <section class="overview">
-      <div class="overview-head">
-        <div><p class="eyebrow">当前周 · Firebase 实时读取</p><h2 id="week-title">正在读取最新周...</h2></div>
-        <button class="refresh" type="button" onclick="loadProgress()">刷新</button>
+<header>
+  <a class="brand" data-page="tracker.html"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M1 5h8v18H1zm10 0h7v13h-7zm9 0h7v8h-7z"/></svg>周会工作台</a>
+  <nav aria-label="页面导航">
+    <a data-page="tracker.html">填写周报</a>
+    <a aria-current="page">全局进展</a>
+    <a data-page="feedback.html">产品建议</a>
+  </nav>
+</header>
+<main>
+  <p id="scope" hidden></p>
+  <div class="head">
+    <h1>全局进展</h1>
+    <div class="actions">
+      <select id="week" aria-label="选择周次" disabled><option>选择周次</option></select>
+      <button id="refresh" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 4v6h-6m6 0a9 9 0 1 0-2 8"/></svg>刷新</button>
+    </div>
+  </div>
+  <p id="status" role="status" aria-live="polite">正在读取周报…</p>
+  <div id="content" hidden>
+    <div class="metrics" id="metrics"></div>
+    <div class="tools">
+      <div class="tabs" role="group" aria-label="筛选任务">
+        <button data-filter="all" aria-pressed="true">全部</button>
+        <button data-filter="todo" aria-pressed="false">待填写</button>
+        <button data-filter="talk" aria-pressed="false">需讨论</button>
       </div>
-      <div id="content"><p class="state">正在连接周报数据，请稍候。</p></div>
-    </section>
-    <p class="note">备用页只展示最新周执行状态；3—6 月历史路线图请在正式入口查看。若正式入口被 Cloudflare 拦截，周报填写和本页实时概览仍可继续使用。</p>
-  </main>
-  <script>
-    var firebaseConfig={apiKey:"AIzaSyCzQ81s_xCVQzhGrKKspjqaxIDlujvbmKc",authDomain:"family-sync-app-b3d51.firebaseapp.com",databaseURL:"https://family-sync-app-b3d51-default-rtdb.firebaseio.com",projectId:"family-sync-app-b3d51",storageBucket:"family-sync-app-b3d51.firebasestorage.app",messagingSenderId:"545912389388",appId:"1:545912389388:web:95de71d8248310b8821329"};
-    async function firebaseGet(path){var response=await fetch(firebaseConfig.databaseURL+'/'+path+'.json',{headers:{accept:'application/json'}});if(!response.ok)throw new Error('Firebase HTTP '+response.status);return response.json()}
-    function fixArray(value){if(!value)return[];if(Array.isArray(value))return value;if(typeof value==='object')return Object.keys(value).sort(function(a,b){return Number(a)-Number(b)}).map(function(key){return value[key]});return[value]}
-    function escapeHtml(value){return String(value||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
-    function weekLabel(week){var date=new Date(week+'T00:00:00Z');var thursday=new Date(date);thursday.setUTCDate(date.getUTCDate()+3-((date.getUTCDay()+6)%7));var first=new Date(Date.UTC(thursday.getUTCFullYear(),0,4));var number=1+Math.round(((thursday-first)/86400000-3+((first.getUTCDay()+6)%7))/7);return 'W'+number+' · '+week}
-    async function loadProgress(){
-      document.getElementById('content').innerHTML='<p class="state">正在连接周报数据，请稍候。</p>';
-      try{
-        var meta=await firebaseGet('okr/meta')||{};
-        var weeks=fixArray(meta.weekList).filter(Boolean).sort(function(a,b){return Date.parse(a)-Date.parse(b)});
-        var latest=weeks[weeks.length-1];
-        if(!latest)throw new Error('没有可用周次');
-        var week=await firebaseGet('okr/weeks/'+latest);
-        if(!week)throw new Error('最新周数据为空');
-        render(latest,week);
-      }catch(error){document.getElementById('week-title').textContent='实时数据暂不可用';document.getElementById('content').innerHTML='<p class="state error">读取失败：'+escapeHtml(error.message)+'。请先打开周报填写页，或稍后重试。</p>'}
+      <button id="toggle">展开全部</button>
+    </div>
+    <div id="projects"></div>
+  </div>
+</main>
+<script>
+'use strict'
+const $ = id => document.getElementById(id)
+const query = new URLSearchParams(location.search)
+const ids = [...query.getAll('verify'), ...query.getAll('id')]
+const invalid = ids.length > 1 || (ids.length === 1 && !/^verify-[a-z0-9-]{1,80}$/.test(ids[0]))
+const preview = [...query.getAll('preview'), ...query.getAll('demo')].includes('1')
+const database = 'https://family-sync-app-b3d51-default-rtdb.firebaseio.com/'
+const base = ids.length ? 'okr-checks/' + ids[0] + '/' : ''
+let projects = []
+let filter = 'all'
+let selected = query.get('week')
+let loaded = null
+
+function navigation() {
+  const params = query.toString()
+  document.querySelectorAll('[data-page]').forEach(link => {
+    link.href = './' + link.dataset.page + (params ? '?' + params : '') + location.hash
+  })
+}
+function validWeek(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  const date = new Date(value + 'T00:00:00Z')
+  return Number.isFinite(+date) && date.toISOString().startsWith(value)
+}
+function weekLabel(week) {
+  const end = new Date(week + 'T00:00:00Z')
+  end.setUTCDate(end.getUTCDate() + 6)
+  return week + ' 至 ' + end.toISOString().slice(0,10)
+}
+async function read(path) {
+  if (invalid || preview) throw new Error('当前模式不读取周报')
+  const response = await fetch(database + base + path + '.json', {
+    cache: 'no-store', signal: AbortSignal.timeout?.(20000)
+  })
+  if (!response.ok) throw new Error('读取失败，HTTP ' + response.status)
+  return response.json()
+}
+function array(value) {
+  if (Array.isArray(value)) return value
+  return value && typeof value === 'object' ? Object.values(value) : []
+}
+function text(value) {
+  return String(value ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+}
+function summarize(week) {
+  return array(week.struct).filter(Boolean).map((project,index) => {
+    const tasks = array(project.krIds).map(id => week.krs?.[id]).filter(Boolean).map(task => {
+      const paused = [project.title,task.title,task.status].some(s => /挂起|暂停|搁置/.test(s))
+      const items = task.thisWeekItems
+      const lines = (Array.isArray(items) && items.length ? items : String(task.thisWeek ?? '').replace(/\r/g,'').split('\n'))
+        .filter(s => String(s ?? '').trim())
+      return {
+        title: task.title || '未命名任务', owner: task.owner || '待分配', status: task.status,
+        last: task.lastWeek, pct: Math.max(0,Math.min(100,Number(task.pct)||0)),
+        lines, paused, todo: !paused && !lines.length, talk: !paused && task.discuss === true
+      }
+    })
+    const active = tasks.filter(t => !t.paused)
+    const mean = active.length ? Math.round(active.reduce((sum,t) => sum + t.pct, 0) / active.length) : null
+    return {number: String(index + 1).padStart(2,'0'), title: project.title || '未命名项目', tasks, mean,
+      active: active.length, filled: active.filter(t => !t.todo).length,
+      paused: tasks.length - active.length, discuss: active.filter(t => t.talk).length}
+  })
+}
+function metrics() {
+  const total = field => projects.reduce((n,p) => n + p[field], 0)
+  const filled = total('filled'), active = total('active')
+  const rows = [
+    [filled + ' / ' + active, '进行中任务已填写'],
+    [active - filled, '待填写'],
+    [total('discuss'), '需讨论'],
+    [total('paused'), '已暂停']
+  ]
+  $('metrics').innerHTML = rows.map(([value,label]) =>
+    '<div class="metric"><strong>' + value + '</strong><small>' + label + '</small></div>').join('')
+}
+function taskHtml(task) {
+  const body = task.lines.length
+    ? '<ul class="lines">' + task.lines.map(s => '<li class="text">' + text(s) + '</li>').join('') + '</ul>'
+    : task.last ? '<p class="text">上周记录　' + text(task.last) + '</p>' : ''
+  return '<li class="task"><div class="row"><strong>' + text(task.title) + '</strong>' +
+    (task.talk ? '<span class="mention">需讨论</span>' : '') +
+    '<small>' + (task.paused ? '已暂停' : task.todo ? '待填写' : '已填写') + '</small></div>' + body +
+    '<small>' + text(task.owner) + ' · 进度 ' + task.pct + '%' +
+    (task.status ? ' · ' + text(task.status) : '') + '</small></li>'
+}
+function show(open = new Set()) {
+  const html = projects.map(p => {
+    const tasks = filter === 'all' ? p.tasks : p.tasks.filter(task => task[filter])
+    if (!tasks.length && filter !== 'all') return ''
+    const track = p.mean === null ? '暂无进行中任务' :
+      '<span>平均进度 ' + p.mean + '%</span><span class="bar"><i style="width:' + p.mean + '%"></i></span>'
+    return '<details data-number="' + p.number + '"' + (open.has(p.number) || filter !== 'all' ? ' open' : '') +
+      '><summary><span class="number">' + p.number + '</span><h2>' + text(p.title) + '</h2><div class="labels">' +
+      '<span>' + p.filled + ' / ' + p.active + ' 项已填写</span>' +
+      (p.paused ? '<span>' + p.paused + ' 项暂停</span>' : '') +
+      (p.discuss ? '<span class="mention">' + p.discuss + ' 项需讨论</span>' : '') +
+      '</div><div class="track">' + track + '</div>' +
+      '<svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>' +
+      '<ul class="tasks">' + tasks.map(taskHtml).join('') + '</ul></details>'
+  }).join('')
+  const empty = {all:'本周暂无项目',todo:'本周进行中的任务已全部填写',talk:'本周没有标记需讨论的任务'}
+  $('projects').innerHTML = html || '<p class="empty">' + empty[filter] + '</p>'
+  $('toggle').hidden = !html
+  updateToggle()
+}
+function updateToggle() {
+  $('toggle').textContent = document.querySelector('details:not([open])') ? '展开全部' : '收起全部'
+}
+async function load() {
+  const open = new Set(Array.from(document.querySelectorAll('details[open]'), d => d.dataset.number))
+  $('content').hidden = true
+  $('week').disabled = $('refresh').disabled = true
+  $('status').className = ''
+  $('status').textContent = '正在读取周报…'
+  try {
+    const meta = await read('okr/meta')
+    const weeks = [...new Set(array(meta?.weekList).filter(validWeek))].sort().reverse()
+    if (!weeks.length) throw new Error('暂无周报，请先打开填写页')
+    const week = selected ?? weeks[0]
+    $('week').replaceChildren(...weeks.map(w => new Option(weekLabel(w),w)))
+    if (!weeks.includes(week)) {
+      $('week').selectedIndex = -1
+      throw new Error('找不到所选周次，请重新选择')
     }
-    function render(latest,week){
-      var struct=fixArray(week.struct),krs=week.krs||{},total=0,active=0,paused=0,filled=0;
-      var cards=struct.map(function(objective,index){
-        var ids=fixArray(objective.krIds),tasks=[];
-        ids.forEach(function(id){var task=krs[id];if(!task)return;total++;var current=String(task.thisWeek||'').trim();var isPaused=/挂起|暂停|搁置/.test(String(objective.title||'')+' '+String(task.title||'')+' '+String(task.status||''));if(isPaused)paused++;else{active++;if(current)filled++}tasks.push({id:id,title:task.title||'未命名关键任务',owner:task.owner||'',progress:Math.max(0,Math.min(100,Number(task.pct)||0)),status:task.status||'',current:current,last:task.lastWeek||'',paused:isPaused})});
-        var activeProject=tasks.filter(function(task){return !task.paused});var average=activeProject.length?Math.round(activeProject.reduce(function(sum,task){return sum+task.progress},0)/activeProject.length):0;
-        var filledInProject=activeProject.filter(function(task){return task.current}).length;var pausedInProject=tasks.length-activeProject.length;
-        var items=tasks.map(function(task){var detail=task.current?'<ol class="progress-list">'+task.current.split(/\r?\n/).filter(Boolean).map(function(line){return '<li>'+escapeHtml(line)+'</li>'}).join('')+'</ol>':'<p>'+(task.last?'上周：'+escapeHtml(task.last):'暂无进展说明')+'</p>';return '<li class="'+(task.paused?'paused':task.current?'filled':'missing')+'"><div class="task-head"><strong>'+escapeHtml(task.title)+'</strong><span>'+(task.paused?'已挂起':task.current?'已更新':'待填写')+'</span></div>'+detail+'<small>'+escapeHtml(task.owner||'负责人待补充')+' · '+task.progress+'%'+(task.status?' · '+escapeHtml(task.status):'')+'</small></li>'}).join('');
-        return '<article class="project"><div class="project-head"><div class="project-title"><span>'+String(index+1).padStart(2,'0')+'</span><h3>'+escapeHtml(objective.title||'重点工作')+'</h3></div><strong>'+average+'%</strong></div><div class="track"><span style="width:'+average+'%"></span></div><p class="fill">'+filledInProject+'/'+activeProject.length+' 项已填写'+(pausedInProject?' · '+pausedInProject+' 项挂起':'')+'</p><ul class="tasks">'+items+'</ul></article>';
-      }).join('');
-      var missing=Math.max(0,active-filled);
-      document.getElementById('week-title').textContent=weekLabel(latest);
-      document.getElementById('content').innerHTML='<div class="metrics"><div class="metric"><strong>'+struct.length+'</strong><span>重点工作</span></div><div class="metric"><strong>'+active+' + '+paused+'</strong><span>进行中 + 挂起</span></div><div class="metric '+(missing?'attention':'')+'"><strong>'+filled+'/'+active+'</strong><span>本周进展已填写</span></div><div class="metric"><strong>'+missing+'</strong><span>仍待补充</span></div></div><div class="projects">'+cards+'</div>';
-    }
-    loadProgress();
-  </script>
+    $('week').value = week
+    const data = await read('okr/weeks/' + week)
+    if (!data) throw new Error('所选周次没有数据')
+    if (loaded !== week) open.clear()
+    loaded = week
+    projects = summarize(data)
+    metrics()
+    show(open)
+    $('content').hidden = false
+    $('status').textContent = projects.length + ' 个项目　·　' + new Date().toLocaleTimeString('zh-CN',{hour12:false}) + ' 读取'
+  } catch (error) {
+    $('status').className = 'error'
+    $('status').textContent = error.name === 'TimeoutError' ? '读取超时，请刷新重试' :
+      error instanceof TypeError ? '无法读取周报，请检查网络后刷新' : error.message
+  } finally {
+    $('refresh').disabled = false
+    $('week').disabled = !$('week').options.length || !validWeek($('week').options[0].value)
+  }
+}
+navigation()
+if (invalid || preview || ids.length) {
+  $('scope').hidden = false
+  $('scope').textContent = invalid ? '隔离标识无效，未连接团队数据' :
+    preview ? '预览模式 · 不读取团队数据' : '隔离验收 · ' + ids[0]
+}
+if (invalid || preview) {
+  $('status').textContent = invalid ? '请使用正确的隔离链接。' : '请返回填写页查看示例内容。'
+  document.querySelector('.actions').hidden = true
+} else {
+  $('week').onchange = () => {
+    selected = $('week').value
+    query.set('week', selected)
+    history.replaceState(null, '', '?' + query + location.hash)
+    navigation()
+    load()
+  }
+  $('refresh').onclick = load
+  $('toggle').onclick = () => {
+    const expand = !!document.querySelector('details:not([open])')
+    document.querySelectorAll('details').forEach(d => d.open = expand)
+    updateToggle()
+  }
+  $('projects').addEventListener('toggle',updateToggle,true)
+  document.querySelectorAll('[data-filter]').forEach(b => b.onclick = () => {
+    filter = b.dataset.filter
+    document.querySelectorAll('[data-filter]').forEach(item => item.setAttribute('aria-pressed',String(item === b)))
+    show()
+  })
+  load()
+}
+</script>
 </body>
 </html>
