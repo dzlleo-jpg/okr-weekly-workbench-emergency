@@ -169,7 +169,9 @@
       const items=value.thisWeekItems
       if(!Array.isArray(items)||!items.length||!items.every(s=>typeof s==='string')||
          !validIds(value.progressIds,items.length)||value.thisWeek!==items.join('\n')){
-        if(uncertain)return false
+        // A legacy record may never have had ids. If its text matches the
+        // original, offer an explicit retry. Partial matches are not receipts.
+        if(uncertain&&equal(rows(value),op.from)&&!value.progressIds)return false
         throw new Conflict('读回的进展不完整，请重新核对。若一直未恢复，请保留草稿并重读。',rows(value),op.to)
       }
       const live=rows(value)
@@ -181,6 +183,12 @@
   function checkConfirmation(op,answer,uncertain=false){
     if(verified(op,answer,uncertain))return
     if(answer){
+      if(op.type==='structure'&&uncertain&&equal(answer.struct,op.from)){
+        // The same directory might mean either a failed PUT or a later undo.
+        // Validate the proposed retry against current task bodies before offering it.
+        structurePatch(op,clone(answer))
+        throw new Conflict('上次提交没有回执。目录可能已被同事还原，请核对后再决定是否重试。',answer.struct,op.to,true)
+      }
       if(op.type==='items'){
         if(!validIds(answer.progressIds,texts(answer).length)&&!equal(rows(answer),op.from))
           throw new Conflict('旧页面变更了进展，请保留草稿并重新核对。',rows(answer),op.to)
@@ -238,10 +246,7 @@
           const current=await read()
           // The previous request may have reached the server even if its HTTP
           // response was lost. A changed ETag requires reconciliation first.
-          // A structural PUT covers the whole week. A changed task alone
-          // must not block a safe replay against an unchanged directory.
-          const sameDirectory=op.type==='structure'&&equal(current.value?.struct,op.from)
-          if(op.sentTag&&op.sentTag!==requireTag(current)&&!sameDirectory){
+          if(op.sentTag&&op.sentTag!==requireTag(current)){
             checkConfirmation(op,current.value,true)
           }else{
             const candidate=clone(current.value)

@@ -552,6 +552,9 @@ check("断网后重试目录调整时保留其他人刚写的任务进展", asyn
   text(weeks[current].krs.a, ["另一人的修改"]);
   const b = open();
   await b.store.restore(a.draft());
+  assert.ok(b.store.conflict?.canChoose && b.draft());
+  assert.deepEqual(weeks[current].struct[0].krIds, ["a", "b"]);
+  await b.store.resolve(true);
   confirm(b.store, b.draft);
   assert.deepEqual(weeks[current].struct[0].krIds, ["b", "a"]);
   assert.equal(weeks[current].krs.a.thisWeek, "另一人的修改");

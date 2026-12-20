@@ -253,3 +253,39 @@ test('an explicit server choice after a lost response respects a deliberate reve
   assert.deepEqual(f.data.krs.k.thisWeekItems,['一','乙改二'])
   assert.equal(f.writes,2)
 })
+
+test('a lost receipt followed by a colleague removing the new task must not recreate it on retry', async()=>{
+  const f=fixture(), a=f.open()
+  f.io.afterPut=()=>{throw Error('回执丢失')}
+  a.structure('addTask',0)
+  const id=a.data.struct[0].krIds[1]
+  await a.flush()
+  delete f.io.afterPut
+  const b=f.open()
+  b.structure('removeTask',0,id)
+  b.field('k','owner','乙')
+  await b.flush()
+  const reopened=f.open()
+  await reopened.restore(a.draft())
+  assert.ok(reopened.conflict && reopened.draft())
+  assert.equal(f.writes,3)
+  assert.equal(f.data.krs.k.owner,'乙')
+  assert.ok(!f.data.krs[id])
+})
+
+test('an incomplete legacy text mirror after response loss keeps the draft until readback agrees',async()=>{
+  const f=fixture(), a=f.open()
+  f.io.afterPut=()=>{throw Error('回执丢失')}
+  a.items('k',['新内容','二'])
+  await a.flush()
+  delete f.io.afterPut
+  const text=f.data.krs.k.thisWeek
+  f.data.krs.k.thisWeek='旧内容'
+  await a.retry()
+  if(a.conflict?.canChoose)await a.resolve(true)
+  assert.ok(a.draft()&&a.failed)
+  f.data.krs.k.thisWeek=text
+  await a.retry()
+  confirmed(a)
+  assert.equal(f.writes,1)
+})

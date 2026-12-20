@@ -235,8 +235,8 @@
         if(store.failed){status();return}
         await load(app.week)
       }
-      if(Array.isArray(c.remote)){
-        const op=store.pending()[0]
+      const op=store.pending()[0]
+      if(op.type==='items'){
         const canMerge=op.sentTag&&op.from.some(r=>
           c.remote.some(l=>l.id===r.id&&l.text===r.text)&&op.to.some(t=>t.id===r.id&&t.text!==r.text))
         node('p',op.acknowledged?'这笔修改已经提交，之后又有变动。采用服务器内容会保留目前的服务器版本。':
@@ -247,10 +247,16 @@
           button(dialog,'仅合并原有条目的文字',()=>resolve(false,true))
         }
       }
-      button(dialog,'使用我的修改',()=>resolve(true))
-      button(dialog,'采用服务器内容',()=>resolve(false))
+      if(op.type==='structure'){
+        button(dialog,'重新提交这次目录调整',()=>resolve(true))
+        button(dialog,'留存草稿并重读',()=>{close();leaveDraft()})
+      }else{
+        button(dialog,'使用我的修改',()=>resolve(true))
+        button(dialog,'采用服务器内容',()=>resolve(false))
+      }
     }else{
-      if(store.pending()[0].acknowledged)button(dialog,'重新核对服务器',()=>{close();app.retry(true)})
+      const op=store.pending()[0]
+      if(op.acknowledged||op.sentTag)button(dialog,'重新核对服务器',()=>{close();app.retry(true)})
       button(dialog,'留存草稿并重读',()=>{close();leaveDraft()})
     }
     button(dialog,'返回核对',close)
