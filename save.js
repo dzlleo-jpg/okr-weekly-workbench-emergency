@@ -98,6 +98,9 @@
       throw new Conflict('旧页面更改了条目数量，请核对后再编辑。',live,to)
     for(const row of from){
       if(find(to,row.id))continue
+      // With no PUT receipt, a missing addition or a reappearing deletion
+      // could be intentional. Keep the server's row set for that choice.
+      if(op.sentTag&&useMine===false)continue
       const old=find(latest,row.id)
       if(!old)continue
       if(!equal(old,row)){
@@ -109,6 +112,7 @@
     for(const [idx,row] of to.entries()){
       const before=find(from,row.id),existing=find(latest,row.id)
       if(equal(before,row)||equal(existing,row))continue
+      if(op.sentTag&&useMine===false&&!before)continue
       if(!equal(existing,before)){
         if(useMine===undefined)conflict(before?'同一条进展':'新增进展',live,to)
         if(!useMine)continue
@@ -118,7 +122,11 @@
       const after=to.slice(idx+1).find(r=>find(latest,r.id))
       latest.splice(after?latest.findIndex(r=>r.id===after.id):latest.length,0,clone(row))
     }
-    if(!latest.length)throw new Conflict('双方同时删除了进展，请先核对。',live,to)
+    if(!latest.length){
+      if(useMine===undefined)throw new Conflict('双方同时删除了进展，请先核对。',live,to,true)
+      if(!useMine)return live
+      latest.push({id:uid(),text:''})
+    }
     assignRows(task,latest)
     return latest
   }
@@ -386,7 +394,7 @@
       resolve(useMine){
         if(!conflictInfo?.canChoose||running)return
         const op=queue[0]
-        if(op.type==='items'&&(useMine||!op.acknowledged&&!op.sentTag)){
+        if(op.type==='items'&&(useMine||!op.acknowledged)){
           // Rebase only local changes on the exact version shown in the dialog.
           const live=conflictInfo.remote,target={}
           assignRows(target,live)

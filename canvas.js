@@ -42,7 +42,10 @@
       const next = el.value
       if (commit(next) !== false) previous = next
     }
-    el.addEventListener('compositionstart', () => { composing = true })
+    el.addEventListener('compositionstart', () => {
+      composing = true
+      app?.cancelPending?.()
+    })
     el.addEventListener('input', event => {
       if (!composing && !event.isComposing) finish()
     })
@@ -115,7 +118,7 @@
     $('save').classList.toggle('failed', !!app.failed)
     $('retry').hidden = !app.failed || app.playing
     $('refresh').classList.toggle('available', !!app.hasUpdate)
-    $('refresh-label').textContent = app.hasUpdate ? '有更新，载入' : '刷新'
+    $('refresh-label').textContent = app.newWeek && !app.playing ? '载入新一周' : app.hasUpdate ? '有更新，载入' : '刷新'
     $('refresh').hidden = !!app.preview
     const failed = new Set(app.failedKids || [])
     $('root').querySelectorAll('.task-retry').forEach(el => {
@@ -214,6 +217,7 @@
       else app.afterSave?.(() => app.refresh())
     }
     $('owner').onchange = e => applyFilters(filter, query, e.target.value)
+    $('query').oncompositionstart = () => app.cancelPending?.()
     $('query').oninput = e => { if (!e.isComposing) applyFilters(filter, e.target.value, owner) }
     $('query').oncompositionend = e => applyFilters(filter, e.target.value, owner)
     $('query').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) closeMenu() }
@@ -252,7 +256,8 @@
   }
   function applyFilters(next, text, name) {
     if (!app.canLeave()) {
-      $('query').value = query
+      // Leave pending keystrokes in the live search box while the document saves.
+      if (app.failed || app.locked) $('query').value = query
       $('owner').value = owner
       app.afterSave?.(() => applyFilters(next,text,name))
       return

@@ -206,3 +206,32 @@ test('sparse Firebase directories keep their numeric order, references and extra
     assert.throws(()=>api.validWeek({struct:[null,{krIds}],krs:f.data.krs}))
   }
 })
+
+test('server choice retains an independent line when a failed PUT never arrived',async()=>{
+  const f=fixture(), a=f.open(), b=f.open(), put=f.io.put
+  f.io.put=async()=>{throw Error('断网')}
+  a.items('k',['甲改一','甲改二'])
+  await a.flush()
+  f.io.put=put
+  b.items('k',['乙改一','二'])
+  await b.flush()
+  const reopened=f.open()
+  await reopened.restore(a.draft())
+  assert.ok(reopened.conflict?.canChoose)
+  await reopened.resolve(false)
+  confirmed(reopened)
+  assert.deepEqual(f.data.krs.k.thisWeekItems,['乙改一','甲改二'])
+})
+
+test('choosing a local deletion when a colleague removed the other row leaves one editable placeholder',async()=>{
+  const f=fixture(), a=f.open(), b=f.open()
+  a.items('k',['二'],{remove:0})
+  b.items('k',['乙改一'],{remove:1})
+  await b.flush()
+  await a.flush()
+  assert.ok(a.conflict?.canChoose)
+  await a.resolve(true)
+  confirmed(a)
+  assert.deepEqual(f.data.krs.k.thisWeekItems,[''])
+  assert.equal(f.data.krs.k.progressIds.length,1)
+})
