@@ -224,11 +224,11 @@
     node('strong','我的修改',dialog)
     node('pre',format(c.local),dialog)
     if(c.canChoose){
-      const resolve=async useMine=>{
+      const resolve=async (useMine,mergeText=false)=>{
         close()
         const current=store
         needsRefresh=true
-        try{await store.resolve(useMine)}
+        try{await store.resolve(useMine,mergeText)}
         catch(e){needsRefresh=false;flash(e.message);return}
         if(current!==store)return
         // Even a later, unrelated failure must not discard the required reload.
@@ -237,9 +237,15 @@
       }
       if(Array.isArray(c.remote)){
         const op=store.pending()[0]
+        const canMerge=op.sentTag&&op.from.some(r=>
+          c.remote.some(l=>l.id===r.id&&l.text===r.text)&&op.to.some(t=>t.id===r.id&&t.text!==r.text))
         node('p',op.acknowledged?'这笔修改已经提交，之后又有变动。采用服务器内容会保留目前的服务器版本。':
-          op.sentTag?'上次提交未收到回执。采用服务器内容会沿用服务器上的条目及顺序，保留原有条目中未冲突的文字修改。':
+          op.sentTag?'上次提交结果未知。采用服务器内容会保留服务器原文。':
           '下面的选择仅处理有冲突的条目，其他修改会保留。',dialog)
+        if(canMerge){
+          node('p','合并只更新原有条目中仍与编辑前相同的文字。这可能包含同事已改回的文字。',dialog)
+          button(dialog,'仅合并原有条目的文字',()=>resolve(false,true))
+        }
       }
       button(dialog,'使用我的修改',()=>resolve(true))
       button(dialog,'采用服务器内容',()=>resolve(false))

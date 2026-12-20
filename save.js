@@ -394,10 +394,12 @@
         persist()
         return flush()
       },
-      resolve(useMine){
+      resolve(useMine,mergeUncertainText=false){
         if(!conflictInfo?.canChoose||running)return
         const op=queue[0]
-        if(op.type==='items'&&(useMine||!op.acknowledged)){
+        // With an unknown delivery outcome even unchanged text can be a
+        // colleague's deliberate revert. Only merge it with explicit consent.
+        if(op.type==='items'&&(useMine||!op.acknowledged&&(!op.sentTag||mergeUncertainText))){
           // Rebase only local changes on the exact version shown in the dialog.
           const live=conflictInfo.remote,target={}
           assignRows(target,live)

@@ -23,6 +23,7 @@
 
   let app, mounted, displayedWeek, selection, views = []
   let filter = 'all', query = '', owner = '', visibleSettings = new Set()
+  let pendingFilter = null
   let expandedProject = false
   const current = () => views.find(p => p.key === selection)
   const ownerNames = kr => String(kr.owner || '').split(/[\/、,，;；]/).map(s => s.trim()).filter(Boolean)
@@ -216,12 +217,13 @@
       if (app.locked || app.canLeave()) app.refresh()
       else app.afterSave?.(() => app.refresh())
     }
-    $('owner').onchange = e => applyFilters(filter, $('query').value, e.target.value)
+    const changeFilters = (category = pendingFilter ?? filter) => applyFilters(category, $('query').value, $('owner').value)
+    $('owner').onchange = () => changeFilters()
     $('query').oncompositionstart = () => app.cancelPending?.()
-    $('query').oninput = e => { if (!e.isComposing) applyFilters(filter, e.target.value, $('owner').value) }
-    $('query').oncompositionend = e => applyFilters(filter, e.target.value, $('owner').value)
+    $('query').oninput = e => { if (!e.isComposing) changeFilters() }
+    $('query').oncompositionend = () => changeFilters()
     $('query').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) closeMenu() }
-    root.querySelectorAll('[data-filter]').forEach(b => b.onclick = () => applyFilters(b.dataset.filter, $('query').value, $('owner').value))
+    root.querySelectorAll('[data-filter]').forEach(b => b.onclick = () => changeFilters(b.dataset.filter))
     $('clear').onclick = $('clear-nav').onclick = () => applyFilters('all', '', '')
     for (const link of [$('overview'), $('feedback')]) {
       link.onclick = e => { if (!app.canLeave()) e.preventDefault() }
@@ -258,11 +260,13 @@
     if (!app.canLeave()) {
       // Leave pending keystrokes in the live search box while the document saves.
       const blocked = app.failed || app.locked
+      pendingFilter = blocked ? null : next
       $('query').value = blocked ? query : text
       $('owner').value = blocked ? owner : name
       app.afterSave?.(() => applyFilters(next,text,name))
       return
     }
+    pendingFilter = null
     filter = next
     query = text
     owner = name
@@ -561,6 +565,11 @@
   }
 
   function draw() {
+    if (pendingFilter !== null) {
+      pendingFilter = null
+      $('query').value = query
+      $('owner').value = owner
+    }
     views = projectViews()
     if (!current()) selection = views[0]?.key
     const root = $('root')

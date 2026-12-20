@@ -208,7 +208,7 @@ test('sparse Firebase directories keep their numeric order, references and extra
   }
 })
 
-test('server choice retains an independent line when a failed PUT never arrived',async()=>{
+test('explicit text merge retains an independent line when a failed PUT never arrived',async()=>{
   const f=fixture(), a=f.open(), b=f.open(), put=f.io.put
   f.io.put=async()=>{throw Error('断网')}
   a.items('k',['甲改一','甲改二'])
@@ -219,7 +219,7 @@ test('server choice retains an independent line when a failed PUT never arrived'
   const reopened=f.open()
   await reopened.restore(a.draft())
   assert.ok(reopened.conflict?.canChoose)
-  await reopened.resolve(false)
+  await reopened.resolve(false,true)
   confirmed(reopened)
   assert.deepEqual(f.data.krs.k.thisWeekItems,['乙改一','甲改二'])
 })
@@ -235,4 +235,21 @@ test('choosing a local deletion when a colleague removed the other row leaves on
   confirmed(a)
   assert.deepEqual(f.data.krs.k.thisWeekItems,[''])
   assert.equal(f.data.krs.k.progressIds.length,1)
+})
+
+test('an explicit server choice after a lost response respects a deliberate revert',async()=>{
+  const f=fixture(), a=f.open()
+  f.io.afterPut=()=>{throw Error('响应丢失')}
+  a.items('k',['新内容','二'])
+  await a.flush()
+  delete f.io.afterPut
+  const b=f.open()
+  b.items('k',['一','乙改二'])
+  await b.flush()
+  await a.retry()
+  assert.ok(a.conflict?.canChoose)
+  await a.resolve(false)
+  confirmed(a)
+  assert.deepEqual(f.data.krs.k.thisWeekItems,['一','乙改二'])
+  assert.equal(f.writes,2)
 })

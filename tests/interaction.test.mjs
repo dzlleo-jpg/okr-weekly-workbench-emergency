@@ -46,9 +46,12 @@ async function fixture(search = '') {
   const weeks = {[current]:week(),[previous]:week()}
   const model = {okr:{weeks,meta:{weekList:[previous,current]}}}
   const documentRoot = new Element()
+  const todo = new Element('button')
+  todo.dataset.filter = 'todo'
   const $ = id => documentRoot.querySelector('#' + id)
+  $('root').querySelectorAll = s => s === '[data-filter]' ? [todo] : []
   let now = new Date(2026,11,20,23,59).getTime()
-  const f = { $, model, weeks, writes:[], monday() { now += 3600000 } }
+  const f = { $, todo, model, weeks, writes:[], monday() { now += 3600000 } }
   const context = vm.createContext({
     document:{
       getElementById:$, addEventListener(){},
@@ -203,4 +206,19 @@ test('a filter entered during a save retains the pending search', async () => {
   assert.equal(input.value,'标题')
   assert.equal(owner.value,'甲')
   assert.equal(f.$('count').textContent,'1 / 1')
+})
+
+test('the pending category survives typing and changing the owner while saving', async () => {
+  const f = await fixture()
+  f.app.field('k','title','新标题')
+  f.todo.onclick()
+  const input = f.$('query'), owner = f.$('owner')
+  input.value = '标题'
+  input.oninput({target:input})
+  owner.value = '甲'
+  owner.onchange({target:owner})
+  await settle()
+  assert.equal(input.value,'标题')
+  assert.equal(owner.value,'甲')
+  assert.equal(f.$('count').textContent,'0 / 1')
 })
