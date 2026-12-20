@@ -289,3 +289,22 @@ test('an incomplete legacy text mirror after response loss keeps the draft until
   confirmed(a)
   assert.equal(f.writes,1)
 })
+
+test('unchanged legacy progress with mismatched ids permits explicit recovery only',async()=>{
+  const f=fixture()
+  f.data.krs.k.progressIds=['first']
+  const a=f.open(), put=f.io.put
+  f.io.put=async()=>{throw Error('断网')}
+  a.items('k',['更新','二'])
+  await a.flush()
+  f.io.put=put
+  const b=f.open()
+  await b.restore(a.draft())
+  assert.ok(b.conflict?.canChoose && b.draft())
+  assert.equal(f.writes,0)
+  await b.resolve(true)
+  confirmed(b)
+  assert.equal(f.writes,1)
+  assert.equal(f.data.krs.k.thisWeek,'更新\n二')
+  assert.equal(new Set(f.data.krs.k.progressIds).size,2)
+})

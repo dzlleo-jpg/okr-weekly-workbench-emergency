@@ -238,3 +238,19 @@ for (const failure of [true, false]) {
     if(!failure)await f.app.afterSave(()=>{})
   })
 }
+
+test('a cancelled filter cannot overwrite an in-progress Chinese composition', async () => {
+  const f = await fixture()
+  f.app.field('k','title','新标题')
+  const input = f.$('query')
+  input.value = '新'
+  input.oninput({target:input})
+  input.oncompositionstart()
+  input.value = '新biao'
+  await settle()
+  assert.equal(input.value,'新biao')
+  input.value = '新标'
+  input.oncompositionend({target:input})
+  assert.equal(input.value,'新标')
+  assert.equal(f.$('count').textContent,'1 / 1')
+})

@@ -220,7 +220,11 @@
     }
     const changeFilters = (category = pendingFilter?.category ?? filter) => applyFilters(category, $('query').value, $('owner').value)
     $('owner').onchange = () => changeFilters()
-    $('query').oncompositionstart = () => app.cancelPending?.()
+    $('query').oncompositionstart = () => {
+      // Detach the earlier callback without writing to the active IME input.
+      if (pendingFilter) pendingFilter = {category:pendingFilter.category, composing:true}
+      app.cancelPending?.()
+    }
     $('query').oninput = e => { if (!e.isComposing) changeFilters() }
     $('query').oncompositionend = () => changeFilters()
     $('query').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) closeMenu() }
@@ -569,7 +573,7 @@
   }
 
   function resetPendingFilter() {
-    if (pendingFilter !== null) {
+    if (pendingFilter !== null && !pendingFilter.composing) {
       pendingFilter = null
       $('query').value = query
       $('owner').value = owner

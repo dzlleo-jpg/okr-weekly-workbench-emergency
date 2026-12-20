@@ -171,7 +171,7 @@
          !validIds(value.progressIds,items.length)||value.thisWeek!==items.join('\n')){
         // A legacy record may never have had ids. If its text matches the
         // original, offer an explicit retry. Partial matches are not receipts.
-        if(uncertain&&equal(rows(value),op.from)&&!value.progressIds)return false
+        if(uncertain&&equal(rows(value),op.from)&&!validIds(value.progressIds,texts(value).length))return false
         throw new Conflict('读回的进展不完整，请重新核对。若一直未恢复，请保留草稿并重读。',rows(value),op.to)
       }
       const live=rows(value)
