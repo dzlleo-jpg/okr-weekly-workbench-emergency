@@ -38,6 +38,7 @@
   const {verify,preview}=config
   const db='https://family-sync-app-b3d51-default-rtdb.firebaseio.com/'+(verify?'okr-checks/'+verify+'/':'')
   const params=new URLSearchParams(location.search)
+  let pinned=!!params.get('week')
   const monday=(d=new Date())=>{
     d.setDate(d.getDate()-(d.getDay()+6)%7)
     return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
@@ -77,7 +78,7 @@
       if(!r.ok)throw Error('服务器返回 '+r.status+'，请重试。')
       if(method==='GET'){
         const serverDate=r.headers.get('date')
-        if(serverDate)serverMonday=monday(new Date(serverDate))
+        serverMonday=serverDate?monday(new Date(serverDate)):''
         return {value:await r.json(),etag:r.headers.get('etag')}
       }
       return true
@@ -115,11 +116,12 @@
     get busy(){return loading||store.busy||needsRefresh},
     get locked(){return loading||needsRefresh},
     get hasUpdate(){return updated||store.hasUpdate},
+    get newWeek(){return !preview&&!verify&&!pinned&&app.week<monday()},
     get failed(){return store.failed},
     get failedKids(){return store.failedKids},
     get statusText(){
       if(loading)return '正在读取…'
-      if(needsRefresh)return '请重新载入'
+      if(needsRefresh&&!store.busy)return '请重新载入'
       if(preview)return '仅本页演示'
       if(store.busy||store.failed)return store.statusText
       if(shownDraft&&!app.playing)return '另有本机草稿待核对'
@@ -131,7 +133,8 @@
     title:(...args)=>write('title',args),structure:(...args)=>write('structure',args),
     link(file){
       const p=new URLSearchParams(location.search)
-      p.set('week',app.week)
+      if(pinned)p.set('week',app.week)
+      else p.delete('week')
       return './'+file+'?'+p+location.hash
     },
     canLeave(){
@@ -141,9 +144,16 @@
       flash(needsRefresh?'请先载入最新版本。':store.failed?'请先处理未同步的修改。':'正在保存，请等服务器确认后再切换。')
       return false
     },
-    refresh(){if(needsRefresh||app.canLeave())return load(app.week)},
-    switchWeek(w){if(app.canLeave()&&app.weeks.includes(w))return load(w)},
-    retry(){if(store.conflict)reviewConflict();else store.retry()},
+    cancelPending(){pendingAction++},
+    refresh(){if(needsRefresh||app.canLeave())return load(needsRefresh||pinned?app.week:undefined)},
+    switchWeek(w){if(app.canLeave()&&app.weeks.includes(w))return load(w,false,true)},
+    async retry(recheck=false){
+      if(store.conflict&&recheck!==true)return reviewConflict()
+      const current=store
+      await current.retry()
+      if(current===store&&store.conflict&&!dialog.open)return reviewConflict()
+      if(needsRefresh&&current===store&&!store.failed&&!store.busy)await load(app.week)
+    },
     snapshot,
     async history(kid){
       const results=[]
@@ -215,20 +225,39 @@
     node('strong','我的修改',dialog)
     node('pre',format(c.local),dialog)
     if(c.canChoose){
-      const resolve=async useMine=>{
+      const resolve=async (useMine,mergeText=false)=>{
         close()
         const current=store
         needsRefresh=true
-        try{await store.resolve(useMine)}
+        try{await store.resolve(useMine,mergeText)}
         catch(e){needsRefresh=false;flash(e.message);return}
         if(current!==store)return
-        if(store.failed){needsRefresh=false;status();return}
+        // Even a later, unrelated failure must not discard the required reload.
+        if(store.failed){status();return}
         await load(app.week)
       }
-      if(Array.isArray(c.remote))node('p','下面的选择仅处理有冲突的条目，其他修改会保留。',dialog)
-      button(dialog,'使用我的修改',()=>resolve(true))
-      button(dialog,'采用服务器内容',()=>resolve(false))
+      const op=store.pending()[0]
+      if(op.type==='items'){
+        const canMerge=op.sentTag&&op.from.some(r=>
+          c.remote.some(l=>l.id===r.id&&l.text===r.text)&&op.to.some(t=>t.id===r.id&&t.text!==r.text))
+        node('p',op.acknowledged?'这笔修改已经提交，之后又有变动。采用服务器内容会保留目前的服务器版本。':
+          op.sentTag?'上次提交结果未知。采用服务器内容会保留服务器原文。':
+          '下面的选择仅处理有冲突的条目，其他修改会保留。',dialog)
+        if(canMerge){
+          node('p','合并只更新原有条目中仍与编辑前相同的文字。这可能包含同事已改回的文字。',dialog)
+          button(dialog,'仅合并原有条目的文字',()=>resolve(false,true))
+        }
+      }
+      if(op.type==='structure'){
+        button(dialog,'重新提交这次目录调整',()=>resolve(true))
+        button(dialog,'留存草稿并重读',()=>{close();leaveDraft()})
+      }else{
+        button(dialog,'使用我的修改',()=>resolve(true))
+        button(dialog,'采用服务器内容',()=>resolve(false))
+      }
     }else{
+      const op=store.pending()[0]
+      if(op.acknowledged||op.sentTag)button(dialog,'重新核对服务器',()=>{close();app.retry(true)})
       button(dialog,'留存草稿并重读',()=>{close();leaveDraft()})
     }
     button(dialog,'返回核对',close)
@@ -254,13 +283,14 @@
         if(!app.canLeave()||app.playing)return
         try{
           if(!OKRStore.equal(JSON.parse(storage.getItem(key)),draft))throw Error('草稿已变动，请重新查看。')
+          const token=++pendingAction
           const promise=store.restore(draft)
           restoring={key,draft,store}
           Canvas.render(app)
           close()
           shownDraft=''
           await promise
-          if(!store.failed&&!store.busy)await app.refresh()
+          if(token===pendingAction&&!store.failed&&!store.busy)await load(app.week)
         }catch(e){node('p',e.message,dialog)}
       })
     }
@@ -303,9 +333,9 @@
       select.onchange()
     }catch{node('p','暂时无法打开历史快照。',dialog)}
   }
-  async function getWeeks(){
+  async function getWeeks(pin){
     const now=monday()
-    if(verify&&!preview){
+    if(verify&&!preview&&!app.playing){
       const existing=await io.read('okr')
       if(existing.value===null&&existing.etag==='null_etag'){
         await io.put('okr',demo(now).okr,existing.etag)
@@ -313,7 +343,7 @@
     }
     if(verify||preview)return OKRStore.weekList((await io.read('okr/meta/weekList')).value)
     const weeks=OKRStore.weekList((await io.read('okr/meta/weekList')).value)
-    if(!params.has('week')&&weeks.at(-1)<now){
+    if(!pin&&!app.playing&&weeks.at(-1)<now){
       if(!serverMonday){
         // Cross-origin HTTP Date is not always exposed. The static site supplies a same-origin clock.
         const head=await fetch('./index.html',{method:'HEAD',cache:'no-store'})
@@ -325,7 +355,7 @@
     }
     return weeks
   }
-  async function load(w,retaining=false){
+  async function load(w,retaining=false,pin=pinned){
     if(loading||store?.busy&&!retaining)return
     loading=true
     const hold=store
@@ -334,7 +364,7 @@
       status()
     }
     try{
-      const weeks=await getWeeks()
+      const weeks=await getWeeks(pin)
       const chosen=w||weeks.at(-1)
       if(!weeks.includes(chosen))throw Error('未找到指定周次，请从工作台首页重新选择。')
       const raw=OKRStore.validWeek((await io.read('okr/weeks/'+chosen)).value)
@@ -343,6 +373,7 @@
         notify:()=>{if(store===next)status()}})
       app.weeks=weeks
       app.week=chosen
+      pinned=pin
       store=next
       activeKey=nextKey
       changedAt=Date.now()
@@ -351,7 +382,7 @@
       updated=needsRefresh=loading=false
       message=''
       const u=new URL(location.href)
-      if(chosen!==weeks.at(-1)||params.has('week'))u.searchParams.set('week',chosen)
+      if(pinned)u.searchParams.set('week',chosen)
       else u.searchParams.delete('week')
       history.replaceState(null,'',u)
       Canvas.render(app)
@@ -372,7 +403,7 @@
     try{
       const latest=await io.read('okr/weeks/'+app.week)
       if(captured!==store||app.busy)return
-      if(!OKRStore.equal(latest.value,store.data))updated=true
+      if(app.newWeek||!OKRStore.equal(OKRStore.validWeek(latest.value),store.data))updated=true
       else lastSync=tick()
       status()
     }catch{if(!app.busy)flash('暂时无法检查更新，可稍后刷新。')}

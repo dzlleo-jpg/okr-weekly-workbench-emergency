@@ -11,15 +11,22 @@
   const texts = t => Array.isArray(t?.thisWeekItems) && t.thisWeekItems.length
     ? t.thisWeekItems.map(v=>String(v??'')) : String(t?.thisWeek??'').replace(/\r/g,'').split('\n')
   const paused = (t,o) => /挂起|暂停|搁置/.test([t.title,t.status,o.title].join(' '))
-  const asArray = v => Array.isArray(v) ? v : v && typeof v==='object' ? Object.values(v) : []
+  // Firebase may return numeric-key objects or sparse arrays for the same list.
+  // Only null slots are gaps. Unexpected keys or dangling ids must stop a write.
+  function listValues(value){
+    if(!value||typeof value!=='object'||Object.keys(value).some(k=>!/^(0|[1-9]\d*)$/.test(k)||!Number.isSafeInteger(Number(k))))
+      throw Error('列表格式有误，已停止写入。')
+    return Object.keys(value).sort((a,b)=>a-b).map(k=>value[k]).filter(v=>v!==null)
+  }
   function validWeek(w){
-    if(!w || !w.krs || !Array.isArray(w.struct) || !w.struct.length ||
-       w.struct.some(o=>!o || !Array.isArray(o.krIds)||o.krIds.some(k=>!idOK(k)||!w.krs[k])))
+    const struct=listValues(w?.struct).map(o=>({...o,krIds:listValues(o?.krIds)}))
+    if(!w.krs || !struct.length ||
+       struct.some(o=>o.krIds.some(k=>!idOK(k)||!Object.hasOwn(w.krs,k)||!w.krs[k])))
       throw Error('周报数据不完整，已停止写入，请核对周次和任务。')
-    return w
+    return {...w,struct}
   }
   function weekList(raw){
-    const list=asArray(raw)
+    const list=listValues(raw)
     if(!list.length || !list.every(dateOK))throw Error('未读到有效周次，已停止写入。')
     return [...new Set(list)].sort()
   }
@@ -30,12 +37,17 @@
   async function roll(io,week){
     if(!dateOK(week))throw Error('周次有误')
     const index='okr/meta/weekList', path='okr/weeks/'+week
+    let unlistedCopy=null
     for(let i=0;i<6;i++){
       const meta=await io.read(index), weeks=weekList(meta.value)
       if(weeks.includes(week)||weeks.at(-1)>week)return weeks
       const present=await io.read(path)
-      if(present.value===null){
-        const previous=validWeek((await io.read('okr/weeks/'+weeks.at(-1))).value)
+      // Rebuild only our own, still untouched copy. A colleague's first edit
+      // or a pre-existing unlisted report always takes precedence.
+      if(present.value===null||equal(present.value,unlistedCopy)){
+        const source='okr/weeks/'+weeks.at(-1)
+        const prior=await io.read(source), version=requireTag(prior)
+        const previous=validWeek(prior.value)
         const copy={struct:clone(previous.struct), krs:{}}
         for(const o of previous.struct)for(const k of o.krIds){
           const t=previous.krs[k]
@@ -43,6 +55,8 @@
           delete copy.krs[k].progressIds
         }
         if(!await io.put(path,copy,requireTag(present)))continue
+        unlistedCopy=copy
+        if(requireTag(await io.read(source))!==version)continue
       }else validWeek(present.value)
       if(!await io.put(index,[...weeks,week],requireTag(meta)))continue
       const check=weekList((await io.read(index)).value)
@@ -52,9 +66,10 @@
   }
 
   // Missing ids in a legacy record get the same deterministic keys in every tab.
+  const validIds=(ids,count)=>Array.isArray(ids)&&ids.length===count&&ids.every(idOK)&&new Set(ids).size===count
   function rows(t){
     const lines=texts(t), ids=t.progressIds
-    const valid=Array.isArray(ids)&&ids.length===lines.length&&ids.every(idOK)&&new Set(ids).size===ids.length
+    const valid=validIds(ids,lines.length)
     return lines.map((text,i)=>({id:valid?ids[i]:'old-'+i,text}))
   }
   function assignRows(t,list){
@@ -72,34 +87,52 @@
     throw new Conflict(label+'已被别人修改，请对照两版。',remote,local,true)
   }
   const find=(list,id)=>list.find(r=>r.id===id)
-  function mergeRows(op,task){
+  function checkMirrors(task,op){
+    const items=task?.thisWeekItems
+    if(!Array.isArray(items)||!items.length||task.thisWeek===undefined)return
+    if(typeof task.thisWeek!=='string'||!items.every(s=>typeof s==='string')||task.thisWeek!==items.join('\n'))
+      throw new Conflict('服务器上的两份进展不一致，已停止覆盖。请留存草稿并核对。',{正文:task.thisWeek,条目:items},op.to)
+  }
+  function mergeRows(op,task,useMine){
     const {from,to}=op
     const live=rows(task)
     const latest=clone(live)
-    const legacyIds=task.progressIds && (!Array.isArray(task.progressIds)||task.progressIds.length!==live.length||
-       !task.progressIds.every(idOK)||new Set(task.progressIds).size!==live.length)
+    const legacyIds=task.progressIds&&!validIds(task.progressIds,live.length)
     if(legacyIds&&!equal(live,from))
       throw new Conflict('旧页面变更了条目顺序，已阻止覆盖。请重新读取并核对。',live,to)
     if(!Array.isArray(task.progressIds)&&live.length!==from.length&&!equal(live,to))
       throw new Conflict('旧页面更改了条目数量，请核对后再编辑。',live,to)
     for(const row of from){
-      const next=find(to,row.id), old=find(live,row.id)
-      if(equal(next,row)||equal(old,next))continue
-      if(!equal(old,row))conflict('同一条进展',live,to)
-      if(!next)latest.splice(latest.findIndex(r=>r.id===row.id),1)
-      else find(latest,row.id).text=next.text
+      if(find(to,row.id))continue
+      // With no PUT receipt, a missing addition or a reappearing deletion
+      // could be intentional. Keep the server's row set for that choice.
+      if(op.sentTag&&useMine===false)continue
+      const old=find(latest,row.id)
+      if(!old)continue
+      if(!equal(old,row)){
+        if(useMine===undefined)conflict('同一条进展',live,to)
+        if(!useMine)continue
+      }
+      latest.splice(latest.indexOf(old),1)
     }
     for(const [idx,row] of to.entries()){
-      if(find(from,row.id))continue
-      const existing=find(latest,row.id)
-      if(existing){
-        if(existing.text!==row.text)conflict('新增进展',live,to)
-        continue
+      const before=find(from,row.id),existing=find(latest,row.id)
+      if(equal(before,row)||equal(existing,row))continue
+      if(op.sentTag&&useMine===false&&!before)continue
+      if(!equal(existing,before)){
+        if(useMine===undefined)conflict(before?'同一条进展':'新增进展',live,to)
+        if(!useMine)continue
       }
+      if(existing){existing.text=row.text;continue}
+      // A changed line still anchors insertions when choosing the server version.
       const after=to.slice(idx+1).find(r=>find(latest,r.id))
       latest.splice(after?latest.findIndex(r=>r.id===after.id):latest.length,0,clone(row))
     }
-    if(!latest.length)throw new Conflict('双方同时删除了进展，请先核对。',live,to)
+    if(!latest.length){
+      if(useMine===undefined)throw new Conflict('双方同时删除了进展，请先核对。',live,to,true)
+      if(!useMine)return live
+      latest.push({id:uid(),text:''})
+    }
     assignRows(task,latest)
     return latest
   }
@@ -132,18 +165,59 @@
     target[field]=op.to
     return op.to
   }
-  function verified(op,value,expected){
+  function verified(op,value,uncertain=false){
     if(!value)return false
     if(op.type==='structure')return equal(value.struct,op.to)&&Object.keys(op.added).every(k=>equal(value.krs?.[k],op.added[k]))&&Object.keys(op.removed).every(k=>!value.krs?.[k])
     if(op.type==='title')return value.struct?.find(o=>o.id===op.id)?.title===op.to
-    if(op.type==='items')return equal(rows(value),expected)&&value.thisWeek===expected.map(r=>r.text).join('\n')
+    if(op.type==='items'){
+      checkMirrors(value,op)
+      // Rendering can recover legacy text. A save confirmation must see real ids
+      // and both representations, but unrelated rows may have changed since PUT.
+      const items=value.thisWeekItems
+      if(!Array.isArray(items)||!items.length||!items.every(s=>typeof s==='string')||
+         !validIds(value.progressIds,items.length)||value.thisWeek!==items.join('\n')){
+        // A legacy record may never have had ids. If its text matches the
+        // original, offer an explicit retry. Partial matches are not receipts.
+        if(uncertain&&equal(rows(value),op.from)&&!validIds(value.progressIds,texts(value).length))return false
+        throw new Conflict('读回的进展不完整，请重新核对。若一直未恢复，请保留草稿并重读。',rows(value),op.to)
+      }
+      const live=rows(value)
+      return op.to.every(r=>equal(r,find(op.from,r.id))||equal(r,find(live,r.id)))&&
+        op.from.every(r=>find(op.to,r.id)||!find(live,r.id))
+    }
     return equal(value[op.field],op.to)
+  }
+  function checkConfirmation(op,answer,uncertain=false){
+    if(verified(op,answer,uncertain))return
+    const compare=(label,remote)=>{
+      if(uncertain)throw new Conflict('上次提交结果未知，请对照两版后再决定是否重新提交。',remote,op.to,true)
+      conflict(label,remote,op.to)
+    }
+    if(answer){
+      if(op.type==='structure'&&uncertain&&equal(answer.struct,op.from)){
+        // The same directory might mean either a failed PUT or a later undo.
+        // Validate the proposed retry against current task bodies before offering it.
+        structurePatch(op,clone(answer))
+        throw new Conflict('上次提交没有回执。目录可能已被同事还原，请核对后再决定是否重试。',answer.struct,op.to,true)
+      }
+      if(op.type==='items'){
+        if(!validIds(answer.progressIds,texts(answer).length)&&!equal(rows(answer),op.from))
+          throw new Conflict('旧页面变更了进展，请保留草稿并重新核对。',rows(answer),op.to)
+        compare('刚提交的进展',rows(answer))
+      }
+      if(op.type==='field')compare('刚提交的字段',answer[op.field])
+      if(op.type==='title'){
+        const project=answer.struct.find(o=>o.id===op.id)
+        if(project)compare('刚提交的项目名称',project.title)
+      }
+    }
+    throw new Conflict('已提交的记录又有变化，请保留草稿并重读。',answer?.struct??null,op.to)
   }
   const taskOp=op=>op.type==='items'||op.type==='field'
   const fields=['title','owner','pct','status','lastWeek','discuss']
   function create({io,week,data,storage,key,notify=()=>{}}){
     if(!dateOK(week))throw Error('无效的周次')
-    validWeek(data)
+    data=validWeek(data)
     const path='okr/weeks/'+week
     let queue=[],running=null,active=null,timer,failed='',conflictInfo=null,draftWarning=false
     let phase='修改后自动保存',changed=false
@@ -174,21 +248,40 @@
     async function commit(op){
       if(taskOp(op)&&!idOK(op.kid))throw Error('无法定位原任务')
       const addr=path+(taskOp(op)?'/krs/'+op.kid:'')
-      for(let i=0;i<6;i++){
+      const read=async()=>{
         const current=await io.read(addr)
-        const candidate=clone(current.value)
-        const expected=apply(op,candidate)
-        if(!equal(current.value,candidate)){
-          if(!await io.put(addr,candidate,requireTag(current)))continue
+        return !taskOp(op)&&current.value ? {...current,value:validWeek(current.value)} : current
+      }
+      for(let i=0;i<6;i++){
+        if(!op.acknowledged){
+          const current=await read()
+          // An ETag identifies content. Even an identical tag can be a
+          // deliberate revert after the first PUT. Never infer non-delivery.
+          if(op.sentTag){
+            checkConfirmation(op,current.value,true)
+          }else{
+            const candidate=clone(current.value)
+            if(op.type==='items')checkMirrors(candidate,op)
+            apply(op,candidate)
+            if(!equal(current.value,candidate)){
+              op.sentTag=requireTag(current)
+              persist()
+              const written=await io.put(addr,candidate,op.sentTag)
+              delete op.sentTag
+              if(!written){persist();continue}
+            }
+          }
+          // A retry or a reopened tab must only verify this operation. Replaying
+          // it can resurrect a row another editor deliberately removed after PUT.
+          delete op.sentTag
+          op.acknowledged=true
+          persist()
         }
         phase='正在核对服务器…'
         notify()
-        const answer=(await io.read(addr)).value
-        if(!verified(op,answer,expected)){
-          // A later edit may be merged on a fresh, conditional retry.
-          throw Error('读回内容与提交不一致，请重试并核对。')
-        }
-        if(queue.length===1 && taskOp(op)&&!equal(answer,data.krs[op.kid]))changed=true
+        const answer=(await read()).value
+        checkConfirmation(op,answer)
+        if(taskOp(op)&&!queue.slice(1).some(next=>next.kid===op.kid)&&!equal(answer,data.krs[op.kid]))changed=true
         if(queue.length===1 && !taskOp(op)&&!equal(answer,data))changed=true
         return
       }
@@ -318,42 +411,28 @@
         persist()
         return flush()
       },
-      resolve(useMine){
+      resolve(useMine,mergeUncertainText=false){
         if(!conflictInfo?.canChoose||running)return
         const op=queue[0]
-        if(op.type==='items'&&!useMine){
-          // Keep all non-conflicting edits, including new lines in the same debounced operation.
-          const live=conflictInfo.remote
-          const keep=op.from.filter(row=>equal(row,find(live,row.id)))
-          const to=op.to.filter(row=>find(keep,row.id)||(!find(op.from,row.id)&&!find(live,row.id)))
-          if(equal(keep,to))queue.shift()
+        // With an unknown delivery outcome even unchanged text can be a
+        // colleague's deliberate revert. Only merge it with explicit consent.
+        if(op.type==='items'&&(useMine||!op.acknowledged&&(!op.sentTag||mergeUncertainText))){
+          // Rebase only local changes on the exact version shown in the dialog.
+          const live=conflictInfo.remote,target={}
+          assignRows(target,live)
+          const next=mergeRows(op,target,useMine)
+          if(equal(next,live))queue.shift()
           else{
-            const target={}
-            assignRows(target,live)
-            const next=mergeRows({from:keep,to},target)
             op.from=clone(live)
             op.to=next
+            delete op.acknowledged
+            delete op.sentTag
           }
         }else if(useMine){
-          // Rebase only the user's changes on the version actually shown in the dialog.
-          if(op.type==='items'){
-            const live=clone(conflictInfo.remote),next=clone(live)
-            for(const row of op.from){
-              const local=find(op.to,row.id),remote=find(next,row.id)
-              if(equal(row,local))continue
-              if(!local){if(remote)next.splice(next.indexOf(remote),1)}
-              else if(remote)remote.text=local.text
-              else next.push(clone(local))
-            }
-            for(const row of op.to)if(!find(op.from,row.id)&&!find(next,row.id))next.push(clone(row))
-            if(!next.length)next.push({id:uid(),text:''})
-            op.from=live
-            op.to=next
-          }else op.from=clone(conflictInfo.remote)
-        }else{
-          queue.shift()
-          // Later edits derived from this value still need a fresh comparison.
-        }
+          op.from=clone(conflictInfo.remote)
+          delete op.acknowledged
+          delete op.sentTag
+        }else queue.shift()
         changed=true
         persist()
         phase=queue.length?'正在保存…':'已选择服务器版本，请刷新'

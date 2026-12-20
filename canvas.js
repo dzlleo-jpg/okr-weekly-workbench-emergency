@@ -23,6 +23,7 @@
 
   let app, mounted, displayedWeek, selection, views = []
   let filter = 'all', query = '', owner = '', visibleSettings = new Set()
+  let pendingFilter = null
   let expandedProject = false
   const current = () => views.find(p => p.key === selection)
   const ownerNames = kr => String(kr.owner || '').split(/[\/、,，;；]/).map(s => s.trim()).filter(Boolean)
@@ -42,7 +43,10 @@
       const next = el.value
       if (commit(next) !== false) previous = next
     }
-    el.addEventListener('compositionstart', () => { composing = true })
+    el.addEventListener('compositionstart', () => {
+      composing = true
+      app?.cancelPending?.()
+    })
     el.addEventListener('input', event => {
       if (!composing && !event.isComposing) finish()
     })
@@ -111,11 +115,12 @@
   // Reconcile status and controls only. No textarea is replaced by a save response.
   function status(source) {
     if (source !== app || !mounted?.isConnected) return
+    if (app.failed || app.locked) resetPendingFilter()
     $('save').textContent = app.statusText
     $('save').classList.toggle('failed', !!app.failed)
     $('retry').hidden = !app.failed || app.playing
     $('refresh').classList.toggle('available', !!app.hasUpdate)
-    $('refresh-label').textContent = app.hasUpdate ? '有更新，载入' : '刷新'
+    $('refresh-label').textContent = app.newWeek && !app.playing ? '载入新一周' : app.hasUpdate ? '有更新，载入' : '刷新'
     $('refresh').hidden = !!app.preview
     const failed = new Set(app.failedKids || [])
     $('root').querySelectorAll('.task-retry').forEach(el => {
@@ -213,11 +218,17 @@
       if (app.locked || app.canLeave()) app.refresh()
       else app.afterSave?.(() => app.refresh())
     }
-    $('owner').onchange = e => applyFilters(filter, query, e.target.value)
-    $('query').oninput = e => { if (!e.isComposing) applyFilters(filter, e.target.value, owner) }
-    $('query').oncompositionend = e => applyFilters(filter, e.target.value, owner)
+    const changeFilters = (category = pendingFilter?.category ?? filter) => applyFilters(category, $('query').value, $('owner').value)
+    $('owner').onchange = () => changeFilters()
+    $('query').oncompositionstart = () => {
+      // Detach the earlier callback without writing to the active IME input.
+      if (pendingFilter) pendingFilter = {category:pendingFilter.category, composing:true}
+      app.cancelPending?.()
+    }
+    $('query').oninput = e => { if (!e.isComposing) changeFilters() }
+    $('query').oncompositionend = () => changeFilters()
     $('query').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) closeMenu() }
-    root.querySelectorAll('[data-filter]').forEach(b => b.onclick = () => applyFilters(b.dataset.filter, query, owner))
+    root.querySelectorAll('[data-filter]').forEach(b => b.onclick = () => changeFilters(b.dataset.filter))
     $('clear').onclick = $('clear-nav').onclick = () => applyFilters('all', '', '')
     for (const link of [$('overview'), $('feedback')]) {
       link.onclick = e => { if (!app.canLeave()) e.preventDefault() }
@@ -252,11 +263,18 @@
   }
   function applyFilters(next, text, name) {
     if (!app.canLeave()) {
-      $('query').value = query
-      $('owner').value = owner
-      app.afterSave?.(() => applyFilters(next,text,name))
+      // Leave pending keystrokes in the live search box while the document saves.
+      const blocked = app.failed || app.locked
+      const request = {category:next}
+      pendingFilter = blocked ? null : request
+      $('query').value = blocked ? query : text
+      $('owner').value = blocked ? owner : name
+      app.afterSave?.(() => applyFilters(next,text,name)).then(() => {
+        if (pendingFilter === request) resetPendingFilter()
+      })
       return
     }
+    pendingFilter = null
     filter = next
     query = text
     owner = name
@@ -554,7 +572,15 @@
     return section
   }
 
+  function resetPendingFilter() {
+    if (pendingFilter !== null && !pendingFilter.composing) {
+      pendingFilter = null
+      $('query').value = query
+      $('owner').value = owner
+    }
+  }
   function draw() {
+    resetPendingFilter()
     views = projectViews()
     if (!current()) selection = views[0]?.key
     const root = $('root')
