@@ -308,3 +308,22 @@ test('unchanged legacy progress with mismatched ids permits explicit recovery on
   assert.equal(f.data.krs.k.thisWeek,'更新\n二')
   assert.equal(new Set(f.data.krs.k.progressIds).size,2)
 })
+
+for(const reopen of [false,true]){
+  test('divergent legacy mirrors cannot overwrite another writer, reopen='+reopen,async()=>{
+    const f=fixture(), put=f.io.put
+    f.data.krs.k.progressIds=['first']
+    const a=f.open()
+    f.io.put=async()=>{throw Error('断网')}
+    a.items('k',['更新','二'])
+    await a.flush()
+    f.io.put=put
+    f.data.krs.k.thisWeek='一\n新版第二条'
+    const b=reopen?f.open():a
+    if(reopen)await b.restore(a.draft())
+    else await b.retry()
+    assert.ok(b.draft() && b.conflict && !b.conflict.canChoose)
+    assert.equal(f.writes,0)
+    assert.equal(f.data.krs.k.thisWeek,'一\n新版第二条')
+  })
+}

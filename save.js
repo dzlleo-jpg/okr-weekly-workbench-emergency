@@ -87,6 +87,12 @@
     throw new Conflict(label+'已被别人修改，请对照两版。',remote,local,true)
   }
   const find=(list,id)=>list.find(r=>r.id===id)
+  function checkMirrors(task,op){
+    const items=task?.thisWeekItems
+    if(!Array.isArray(items)||!items.length||task.thisWeek===undefined)return
+    if(typeof task.thisWeek!=='string'||!items.every(s=>typeof s==='string')||task.thisWeek!==items.join('\n'))
+      throw new Conflict('服务器上的两份进展不一致，已停止覆盖。请留存草稿并核对。',{正文:task.thisWeek,条目:items},op.to)
+  }
   function mergeRows(op,task,useMine){
     const {from,to}=op
     const live=rows(task)
@@ -164,6 +170,7 @@
     if(op.type==='structure')return equal(value.struct,op.to)&&Object.keys(op.added).every(k=>equal(value.krs?.[k],op.added[k]))&&Object.keys(op.removed).every(k=>!value.krs?.[k])
     if(op.type==='title')return value.struct?.find(o=>o.id===op.id)?.title===op.to
     if(op.type==='items'){
+      checkMirrors(value,op)
       // Rendering can recover legacy text. A save confirmation must see real ids
       // and both representations, but unrelated rows may have changed since PUT.
       const items=value.thisWeekItems
@@ -254,6 +261,7 @@
             checkConfirmation(op,current.value,true)
           }else{
             const candidate=clone(current.value)
+            if(op.type==='items')checkMirrors(candidate,op)
             apply(op,candidate)
             if(!equal(current.value,candidate)){
               op.sentTag=requireTag(current)
