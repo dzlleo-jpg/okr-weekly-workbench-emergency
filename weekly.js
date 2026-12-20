@@ -147,8 +147,8 @@
     cancelPending(){pendingAction++},
     refresh(){if(needsRefresh||app.canLeave())return load(needsRefresh||pinned?app.week:undefined)},
     switchWeek(w){if(app.canLeave()&&app.weeks.includes(w))return load(w,false,true)},
-    async retry(){
-      if(store.conflict)return reviewConflict()
+    async retry(recheck=false){
+      if(store.conflict&&recheck!==true)return reviewConflict()
       const current=store
       await current.retry()
       if(needsRefresh&&current===store&&!store.failed&&!store.busy)await load(app.week)
@@ -244,6 +244,7 @@
       button(dialog,'使用我的修改',()=>resolve(true))
       button(dialog,'采用服务器内容',()=>resolve(false))
     }else{
+      if(store.pending()[0].acknowledged)button(dialog,'重新核对服务器',()=>{close();app.retry(true)})
       button(dialog,'留存草稿并重读',()=>{close();leaveDraft()})
     }
     button(dialog,'返回核对',close)

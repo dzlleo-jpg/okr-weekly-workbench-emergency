@@ -190,3 +190,17 @@ test('choosing the server version survives a second failed edit and retry', asyn
   assert.equal(f.app.data.krs.k.title,'同事的标题')
   assert.equal(f.weeks[current].krs.k.owner,'乙')
 })
+
+test('a filter entered during a save retains the pending search', async () => {
+  const f = await fixture()
+  f.app.field('k','title','新标题')
+  const input = f.$('query'), owner = f.$('owner')
+  input.value = '标题'
+  input.oninput({target:input})
+  owner.value = '甲'
+  owner.onchange({target:owner})
+  await settle()
+  assert.equal(input.value,'标题')
+  assert.equal(owner.value,'甲')
+  assert.equal(f.$('count').textContent,'1 / 1')
+})

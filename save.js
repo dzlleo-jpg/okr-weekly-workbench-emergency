@@ -170,7 +170,7 @@
       if(!Array.isArray(items)||!items.length||!items.every(s=>typeof s==='string')||
          !validIds(value.progressIds,items.length)||value.thisWeek!==items.join('\n')){
         if(uncertain)return false
-        throw Error('读回的进展不完整，请重试并核对。')
+        throw new Conflict('读回的进展不完整，请重新核对。若一直未恢复，请保留草稿并重读。',rows(value),op.to)
       }
       const live=rows(value)
       return op.to.every(r=>equal(r,find(op.from,r.id))||equal(r,find(live,r.id)))&&
@@ -238,7 +238,10 @@
           const current=await read()
           // The previous request may have reached the server even if its HTTP
           // response was lost. A changed ETag requires reconciliation first.
-          if(op.sentTag&&op.sentTag!==requireTag(current)){
+          // A structural PUT covers the whole week. A changed task alone
+          // must not block a safe replay against an unchanged directory.
+          const sameDirectory=op.type==='structure'&&equal(current.value?.struct,op.from)
+          if(op.sentTag&&op.sentTag!==requireTag(current)&&!sameDirectory){
             checkConfirmation(op,current.value,true)
           }else{
             const candidate=clone(current.value)

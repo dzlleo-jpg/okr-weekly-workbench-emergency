@@ -179,6 +179,7 @@ for(const field of ['thisWeekItems','progressIds']){
     a.items('k',['甲改','二'])
     await a.flush()
     assert.ok(a.failed && a.draft())
+    assert.equal(a.conflict?.canChoose,false, "允许留存草稿并重读，不可自动重写旧格式")
     f.io.read=read
     await a.retry()
     confirmed(a)

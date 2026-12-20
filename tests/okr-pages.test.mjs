@@ -539,3 +539,21 @@ check("建周期间遇到来源变化，也不覆盖另一人的第一笔新周�
   assert.equal(weeks[current].krs.a.thisWeek, "同事的本周第一笔");
   assert.equal(weeks[prior].krs.a.thisWeek, "补充上周进展");
 });
+
+check("断网后重试目录调整时保留其他人刚写的任务进展", async () => {
+  const { open, weeks, io } = fixture();
+  const a = open();
+  io.onPut = () => { throw Error("未连接到服务器"); };
+  a.store.structure("up", 0, "b");
+  a.store.field("b", "owner", "新负责人");
+  await a.store.flush();
+  assert.ok(a.draft());
+  delete io.onPut;
+  text(weeks[current].krs.a, ["另一人的修改"]);
+  const b = open();
+  await b.store.restore(a.draft());
+  confirm(b.store, b.draft);
+  assert.deepEqual(weeks[current].struct[0].krIds, ["b", "a"]);
+  assert.equal(weeks[current].krs.a.thisWeek, "另一人的修改");
+  assert.equal(weeks[current].krs.b.owner, "新负责人");
+});

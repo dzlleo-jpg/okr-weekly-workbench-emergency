@@ -216,12 +216,12 @@
       if (app.locked || app.canLeave()) app.refresh()
       else app.afterSave?.(() => app.refresh())
     }
-    $('owner').onchange = e => applyFilters(filter, query, e.target.value)
+    $('owner').onchange = e => applyFilters(filter, $('query').value, e.target.value)
     $('query').oncompositionstart = () => app.cancelPending?.()
-    $('query').oninput = e => { if (!e.isComposing) applyFilters(filter, e.target.value, owner) }
-    $('query').oncompositionend = e => applyFilters(filter, e.target.value, owner)
+    $('query').oninput = e => { if (!e.isComposing) applyFilters(filter, e.target.value, $('owner').value) }
+    $('query').oncompositionend = e => applyFilters(filter, e.target.value, $('owner').value)
     $('query').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) closeMenu() }
-    root.querySelectorAll('[data-filter]').forEach(b => b.onclick = () => applyFilters(b.dataset.filter, query, owner))
+    root.querySelectorAll('[data-filter]').forEach(b => b.onclick = () => applyFilters(b.dataset.filter, $('query').value, $('owner').value))
     $('clear').onclick = $('clear-nav').onclick = () => applyFilters('all', '', '')
     for (const link of [$('overview'), $('feedback')]) {
       link.onclick = e => { if (!app.canLeave()) e.preventDefault() }
@@ -257,8 +257,9 @@
   function applyFilters(next, text, name) {
     if (!app.canLeave()) {
       // Leave pending keystrokes in the live search box while the document saves.
-      if (app.failed || app.locked) $('query').value = query
-      $('owner').value = owner
+      const blocked = app.failed || app.locked
+      $('query').value = blocked ? query : text
+      $('owner').value = blocked ? owner : name
       app.afterSave?.(() => applyFilters(next,text,name))
       return
     }
