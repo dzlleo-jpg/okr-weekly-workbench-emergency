@@ -115,6 +115,7 @@
   // Reconcile status and controls only. No textarea is replaced by a save response.
   function status(source) {
     if (source !== app || !mounted?.isConnected) return
+    if (app.failed || app.locked) resetPendingFilter()
     $('save').textContent = app.statusText
     $('save').classList.toggle('failed', !!app.failed)
     $('retry').hidden = !app.failed || app.playing
@@ -217,7 +218,7 @@
       if (app.locked || app.canLeave()) app.refresh()
       else app.afterSave?.(() => app.refresh())
     }
-    const changeFilters = (category = pendingFilter ?? filter) => applyFilters(category, $('query').value, $('owner').value)
+    const changeFilters = (category = pendingFilter?.category ?? filter) => applyFilters(category, $('query').value, $('owner').value)
     $('owner').onchange = () => changeFilters()
     $('query').oncompositionstart = () => app.cancelPending?.()
     $('query').oninput = e => { if (!e.isComposing) changeFilters() }
@@ -260,10 +261,13 @@
     if (!app.canLeave()) {
       // Leave pending keystrokes in the live search box while the document saves.
       const blocked = app.failed || app.locked
-      pendingFilter = blocked ? null : next
+      const request = {category:next}
+      pendingFilter = blocked ? null : request
       $('query').value = blocked ? query : text
       $('owner').value = blocked ? owner : name
-      app.afterSave?.(() => applyFilters(next,text,name))
+      app.afterSave?.(() => applyFilters(next,text,name)).then(() => {
+        if (pendingFilter === request) resetPendingFilter()
+      })
       return
     }
     pendingFilter = null
@@ -564,12 +568,15 @@
     return section
   }
 
-  function draw() {
+  function resetPendingFilter() {
     if (pendingFilter !== null) {
       pendingFilter = null
       $('query').value = query
       $('owner').value = owner
     }
+  }
+  function draw() {
+    resetPendingFilter()
     views = projectViews()
     if (!current()) selection = views[0]?.key
     const root = $('root')

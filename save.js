@@ -182,6 +182,10 @@
   }
   function checkConfirmation(op,answer,uncertain=false){
     if(verified(op,answer,uncertain))return
+    const compare=(label,remote)=>{
+      if(uncertain)throw new Conflict('上次提交结果未知，请对照两版后再决定是否重新提交。',remote,op.to,true)
+      conflict(label,remote,op.to)
+    }
     if(answer){
       if(op.type==='structure'&&uncertain&&equal(answer.struct,op.from)){
         // The same directory might mean either a failed PUT or a later undo.
@@ -192,12 +196,12 @@
       if(op.type==='items'){
         if(!validIds(answer.progressIds,texts(answer).length)&&!equal(rows(answer),op.from))
           throw new Conflict('旧页面变更了进展，请保留草稿并重新核对。',rows(answer),op.to)
-        conflict('刚提交的进展',rows(answer),op.to)
+        compare('刚提交的进展',rows(answer))
       }
-      if(op.type==='field')conflict('刚提交的字段',answer[op.field],op.to)
+      if(op.type==='field')compare('刚提交的字段',answer[op.field])
       if(op.type==='title'){
         const project=answer.struct.find(o=>o.id===op.id)
-        if(project)conflict('刚提交的项目名称',project.title,op.to)
+        if(project)compare('刚提交的项目名称',project.title)
       }
     }
     throw new Conflict('已提交的记录又有变化，请保留草稿并重读。',answer?.struct??null,op.to)
@@ -244,9 +248,9 @@
       for(let i=0;i<6;i++){
         if(!op.acknowledged){
           const current=await read()
-          // The previous request may have reached the server even if its HTTP
-          // response was lost. A changed ETag requires reconciliation first.
-          if(op.sentTag&&op.sentTag!==requireTag(current)){
+          // An ETag identifies content. Even an identical tag can be a
+          // deliberate revert after the first PUT. Never infer non-delivery.
+          if(op.sentTag){
             checkConfirmation(op,current.value,true)
           }else{
             const candidate=clone(current.value)
@@ -269,7 +273,7 @@
         notify()
         const answer=(await read()).value
         checkConfirmation(op,answer)
-        if(queue.length===1 && taskOp(op)&&!equal(answer,data.krs[op.kid]))changed=true
+        if(taskOp(op)&&!queue.slice(1).some(next=>next.kid===op.kid)&&!equal(answer,data.krs[op.kid]))changed=true
         if(queue.length===1 && !taskOp(op)&&!equal(answer,data))changed=true
         return
       }

@@ -124,6 +124,8 @@ check("Pages retry replays failed progress, not just the project list", async ()
   delete io.onPut;
   store.retry();
   await store.flush();
+  assert.ok(store.conflict?.canChoose, "unknown delivery requires confirmation before resending");
+  await store.resolve(true);
   confirm(store, draft);
   assert.equal(weeks[current].krs.a.thisWeekItems[0], "断网前输入");
   assert.equal(weeks[current].krs.a.thisWeek, "断网前输入\n第二条");
@@ -144,6 +146,8 @@ check("Pages recovers a failed draft after reopening and protects other draft ke
   const { store, draft } = open(current, storage);
   store.restore(original.draft());
   await store.flush();
+  assert.ok(store.conflict?.canChoose, "unknown delivery requires confirmation before resending");
+  await store.resolve(true);
   confirm(store, draft);
   assert.equal(weeks[current].krs.a.status, "本周草稿");
   assert.equal(weeks[prior].krs.b.owner, "甲、乙");
@@ -184,6 +188,8 @@ check("Pages keeps newer typing when an earlier confirmation arrives and the nex
   delete io.onPut;
   store.retry();
   await store.flush();
+  assert.ok(store.conflict?.canChoose, "unknown delivery requires confirmation before resending");
+  await store.resolve(true);
   confirm(store, draft);
   assert.equal(weeks[current].krs.a.thisWeekItems[0], "还在输入");
 });
@@ -378,6 +384,8 @@ check("Pages writes each pending field after a failure, without clearing unconfi
   assert.ok(draft());
   delete io.onPut;
   await store.retry();
+  assert.ok(store.conflict?.canChoose, "unknown delivery requires confirmation before resending");
+  await store.resolve(true);
   confirm(store, draft);
   assert.equal(weeks[current].krs.a.status, "另一个字段的修改");
   assert.equal(weeks[current].krs.a.thisWeek, "继续输入后的修改\n第二条");
@@ -497,6 +505,8 @@ check("Pages an unconfirmed item does not clear unrelated drafts on reload",asyn
   const other=open(current,s.storage,"new-tab");
   delete io.onPut;
   await other.store.restore(copy);
+  assert.ok(other.store.conflict?.canChoose, "unknown delivery requires confirmation before resending");
+  await other.store.resolve(true);
   assert.deepEqual(s.draft(),copy);
   assert.equal(weeks[current].krs.a.status,"新状态");
 });
@@ -559,4 +569,37 @@ check("断网后重试目录调整时保留其他人刚写的任务进展", asyn
   assert.deepEqual(weeks[current].struct[0].krIds, ["b", "a"]);
   assert.equal(weeks[current].krs.a.thisWeek, "另一人的修改");
   assert.equal(weeks[current].krs.b.owner, "新负责人");
+});
+
+check("回执丢失后即使内容和版本完全恢复原值，也不自动覆盖同事的回退", async () => {
+  const {open, weeks, io, writes} = fixture();
+  const first = open(), initial = clone(weeks[current].krs.a), put = io.put;
+  io.put = async (...args) => { await put(...args); throw Error("回执丢失"); };
+  first.store.field("a","owner","新负责人");
+  await first.store.flush();
+  io.put = put;
+  const other = open();
+  other.store.field("a","owner",initial.owner);
+  await other.store.flush();
+  assert.deepEqual(weeks[current].krs.a, initial);
+  await first.store.retry();
+  assert.ok(first.store.conflict?.canChoose && first.draft());
+  await first.store.resolve(false);
+  assert.equal(writes.length, 2);
+  assert.deepEqual(weeks[current].krs.a, initial);
+});
+
+check("队列中另有任务时也能提示其他人刚更新的进展",async()=>{
+  const {open, io, weeks, writes} = fixture();
+  const a = open();
+  io.onRead = (path, readback) => {
+    if(writes.length!==1 || !path.endsWith("/a"))return;
+    text(weeks[current].krs.a, ["甲改一", "乙改二"]);
+    readback.value = clone(weeks[current].krs.a);
+  };
+  a.store.items("a",["甲改一","第二条"]);
+  a.store.field("b","owner","乙");
+  await a.store.flush();
+  confirm(a.store,a.draft);
+  assert.ok(a.store.hasUpdate);
 });

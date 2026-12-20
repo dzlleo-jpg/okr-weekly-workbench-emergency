@@ -187,8 +187,8 @@ test('choosing the server version survives a second failed edit and retry', asyn
   await f.$('notice').children.find(el => el.textContent === '采用服务器内容').onclick()
   assert.ok(f.app.failed)
   f.offline = false
-  f.app.retry()
-  await settle()
+  await f.app.retry()
+  await f.$('notice').children.find(el => el.textContent === '使用我的修改').onclick()
   assert.equal(f.app.busy,false)
   assert.equal(f.app.data.krs.k.title,'同事的标题')
   assert.equal(f.weeks[current].krs.k.owner,'乙')
@@ -222,3 +222,19 @@ test('the pending category survives typing and changing the owner while saving',
   assert.equal(owner.value,'甲')
   assert.equal(f.$('count').textContent,'0 / 1')
 })
+
+for (const failure of [true, false]) {
+  test('pending filters reset if save fails or another edit cancels navigation, offline='+failure, async () => {
+    const f = await fixture()
+    f.offline = failure
+    f.app.field('k','title','新标题')
+    const input = f.$('query')
+    input.value = '无匹配'
+    input.oninput({target:input})
+    if(!failure)f.app.field('k','owner','乙')
+    await settle()
+    assert.equal(input.value,'')
+    assert.equal(f.$('count').textContent,'1 / 1')
+    if(!failure)await f.app.afterSave(()=>{})
+  })
+}

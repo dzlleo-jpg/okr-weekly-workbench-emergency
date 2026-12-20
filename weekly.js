@@ -151,6 +151,7 @@
       if(store.conflict&&recheck!==true)return reviewConflict()
       const current=store
       await current.retry()
+      if(current===store&&store.conflict&&!dialog.open)return reviewConflict()
       if(needsRefresh&&current===store&&!store.failed&&!store.busy)await load(app.week)
     },
     snapshot,
